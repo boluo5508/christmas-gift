@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>神秘圣诞礼物 🎄</title>
+  <style>
+    :root {
+      --bg-top: #050816;
+      --bg-mid: #0b132b;
+      --bg-bottom: #16213e;
+      --gold: #ffd166;
+      --gold-bright: #fff3b0;
+      --red: #e63946;
+      --red-soft: #ff5d6c;
+      --green: #2ec4b6;
+      --card-bg: rgba(13, 21, 44, 0.72);
+      --card-border: rgba(255, 224, 140, 0.26);
+      --text-main: #fff9eb;
+      --text-muted: rgba(255, 244, 219, 0.74);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #162347 0%, #0a1026 55%, #040712 100%);
+      color: var(--text-main);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Top right audio toggle */
+    .audio-btn {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      right: 16px;
+      z-index: 30;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 226, 154, 0.3);
+      background: rgba(12, 20, 42, 0.6);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .audio-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .audio-btn:active {
+      transform: scale(0.92);
+    }
+
+    .audio-btn.playing {
+      animation: spinSlow 8s linear infinite;
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.28);
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Stage 1: Gift Entry Overlay */
+    .entry-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .entry-layer.hidden {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .entry-card {
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      padding: 32px 24px 26px;
+      border-radius: 26px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 40px rgba(255, 209, 102, 0.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: center;
+      animation: cardFloatIn 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardFloatIn {
+      from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .entry-card.shake {
+      animation: gentleShake 0.42s ease;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Animated CSS Gift Box */
+    .gift-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: giftBob 3s ease-in-out infinite;
+    }
+
+    @keyframes giftBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .gift-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 209, 102, 0.38) 0%, rgba(230, 57, 70, 0.14) 48%, transparent 72%);
+      filter: blur(6px);
+    }
+
+    .gift-box {
+      position: relative;
+      width: 62px;
+      height: 52px;
+      margin-top: 16px;
+      border-radius: 8px 8px 12px 12px;
+      background: linear-gradient(145deg, #f24b59 0%, #c81e32 100%);
+      box-shadow: 0 10px 24px rgba(200, 30, 50, 0.45);
+    }
+
+    .gift-box::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 12px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #ffe28a 0%, #f4b942 100%);
+    }
+
+    .gift-lid {
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: -13px;
+      height: 17px;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #ff5f6d 0%, #d92638 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+    }
+
+    .gift-lid::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 12px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #fff0b3 0%, #f4b942 100%);
+    }
+
+    .gift-bow {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 14px;
+    }
+
+    .gift-bow::before,
+    .gift-bow::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      width: 15px;
+      height: 12px;
+      border: 3px solid #ffe28a;
+      border-radius: 50% 50% 0 50%;
+      background: rgba(255, 226, 138, 0.22);
+    }
+
+    .gift-bow::before {
+      left: 0;
+      transform: rotate(-18deg);
+    }
+
+    .gift-bow::after {
+      right: 0;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(18deg);
+    }
+
+    .entry-layer.opening .gift-lid {
+      transform: translateY(-28px) rotate(-14deg) scale(1.06);
+      opacity: 0;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.14);
+      border: 1px solid rgba(255, 209, 102, 0.34);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+    }
+
+    .entry-title {
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.38;
+      letter-spacing: 0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #ffe6a7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .entry-subtitle {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .name-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .name-input {
+      width: 100%;
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 224, 140, 0.28);
+      background: rgba(6, 10, 24, 0.65);
+      color: #fff;
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .name-input::placeholder {
+      color: rgba(255, 240, 210, 0.42);
+    }
+
+    .name-input:focus {
+      border-color: var(--gold);
+      background: rgba(8, 14, 34, 0.85);
+      box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.16);
+    }
+
+    .error-hint {
+      min-height: 18px;
+      font-size: 12.5px;
+      color: #ff8fa3;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .error-hint.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .open-btn {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff5d6c 0%, #e63946 48%, #d97706 100%);
+      color: #fffdf7;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(230, 57, 70, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .open-btn:active {
+      transform: scale(0.97);
+      filter: brightness(1.06);
+    }
+
+    /* Stage 2: Celebration Greeting Overlay */
+    .celebration-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 0px) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+      opacity: 0;
+      transition: opacity 1s ease 0.25s;
+    }
+
+    .celebration-layer.visible {
+      opacity: 1;
+    }
+
+    .hero-greeting {
+      text-align: center;
+      padding: 8px 12px 12px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.14);
+      border: 1px solid rgba(255, 209, 102, 0.3);
+      color: var(--gold-bright);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .greeting-main {
+      font-size: clamp(23px, 6.2vw, 34px);
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #fff6d6 0%, #ffd166 35%, #ffffff 55%, #ffd166 80%, #fff6d6 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(255, 209, 102, 0.35));
+      animation: shimmerText 4.5s linear infinite;
+      word-break: break-word;
+    }
+
+    @keyframes shimmerText {
+      to { background-position: 200% center; }
+    }
+
+    .greeting-sub {
+      margin-top: 8px;
+      font-size: clamp(13px, 3.5vw, 15px);
+      color: rgba(255, 245, 224, 0.86);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      line-height: 1.5;
+    }
+
+    .bottom-panel {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sender-sign {
+      font-size: 13px;
+      color: rgba(255, 232, 179, 0.88);
+      letter-spacing: 0.05em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+
+    .interact-hint {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.56);
+      letter-spacing: 0.04em;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+      margin-top: 2px;
+    }
+
+    .pill-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 140, 0.28);
+      background: rgba(11, 19, 43, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff4d6;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 209, 102, 0.18);
+      border-color: rgba(255, 209, 102, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <button id="audioBtn" class="audio-btn" type="button" aria-label="切换背景音乐" title="切换音乐">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V5l12-2v13"></path>
+      <circle cx="6" cy="18" r="3"></circle>
+      <circle cx="18" cy="16" r="3"></circle>
+    </svg>
+  </button>
+
+  <!-- Stage 1: Gift Unboxing Entry -->
+  <main id="entryLayer" class="entry-layer">
+    <section id="entryCard" class="entry-card">
+      <div class="gift-wrap" aria-hidden="true">
+        <div class="gift-glow"></div>
+        <div class="gift-box">
+          <div class="gift-lid">
+            <div class="gift-bow"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="introBadge" class="badge-pill">🎁 神秘圣诞礼物</div>
+      <h1 id="introTitle" class="entry-title">叮咚！一份圣诞惊喜正在等你</h1>
+      <p id="introSubtitle" class="entry-subtitle">输入你的名字，亲手拆开这份温暖祝福</p>
+
+      <form id="nameForm" class="name-form" novalidate>
+        <input
+          id="nameInput"
+          class="name-input"
+          type="text"
+          maxlength="20"
+          autocomplete="off"
+          enterkeyhint="done"
+          placeholder="输入你的名字..."
+        />
+        <div id="errorHint" class="error-hint">先写下你的名字，才能拆开礼物哦~</div>
+        <button id="openBtn" class="open-btn" type="submit">✨ 拆开圣诞惊喜 ✨</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Stage 2: Christmas Tree + Fireworks + Personalized Greeting -->
+  <section id="celebrationLayer" class="celebration-layer" aria-live="polite">
+    <header class="hero-greeting">
+      <div id="heroBadge" class="hero-badge">🎄 Merry Christmas</div>
+      <h2 id="greetingMain" class="greeting-main"></h2>
+      <p id="greetingSub" class="greeting-sub"></p>
+    </header>
+
+    <footer class="bottom-panel">
+      <div id="senderSign" class="sender-sign"></div>
+      <div class="interact-hint">点击夜空放烟花 · 点击圣诞树点亮星光</div>
+      <div class="action-row">
+        <button id="moreFireworksBtn" class="pill-btn" type="button">🎆 再放一轮烟花</button>
+        <button id="renameBtn" class="pill-btn" type="button">✏️ 换个名字</button>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    /**
+     * ============================================================
+     * 🎁 礼物贺卡配置区（你只需要改这里就能换文案和礼物编号）
+     * ============================================================
+     */
+    const CONFIG = {
+      giftNumber: "", // 可选：如果以后想显示编号，填数字或文字即可
+      introBadge: "🎁 神秘圣诞礼物",
+      introTitle: "叮咚！一份圣诞惊喜正在等你",
+      introSubtitle: "输入你的名字，亲手拆开这份温暖祝福",
+      inputPlaceholder: "输入你的名字...",
+      buttonText: "✨ 拆开圣诞惊喜 ✨",
+      // {name} 会被自动替换成对方输入的名字
+      greetingTemplate: "{name}，圣诞快乐！天天开心！",
+      subGreeting: "愿这棵圣诞树和漫天烟花，带给你整个冬天的幸运与快乐 ✨",
+      senderSign: "—— 来自你的圣诞神秘朋友",
+    };
+
+    // 支持通过网址参数覆盖默认文案，例如 ?msg={name}圣诞快乐
+    (function applyQueryOverrides() {
+      const params = new URLSearchParams(window.location.search);
+      const gift = params.get("gift");
+      const msg = params.get("msg");
+      const sub = params.get("sub");
+      const from = params.get("from");
+      if (gift !== null) {
+        CONFIG.giftNumber = gift.trim();
+        if (CONFIG.giftNumber) {
+          CONFIG.introBadge = `🎁 ${CONFIG.giftNumber}号神秘礼物`;
+          CONFIG.senderSign = `—— 来自 ${CONFIG.giftNumber} 号礼物的主人`;
+        } else {
+          CONFIG.introBadge = "🎁 神秘圣诞礼物";
+          CONFIG.senderSign = "—— 来自你的圣诞神秘朋友";
+        }
+      }
+      if (msg) CONFIG.greetingTemplate = msg;
+      if (sub) CONFIG.subGreeting = sub;
+      if (from) CONFIG.senderSign = from;
+    })();
+
+    // ============================================================
+    // 1. Web Audio 八音盒圣诞旋律（零外部依赖，手机端稳定播放）
+    // ============================================================
+    class ChristmasMusicBox {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.isMuted = false;
+        this.timer = null;
+        this.noteIndex = 0;
+
+        // 音符频率表
+        this.FREQ = {
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00,
+          REST: 0
+        };
+
+        // 《We Wish You a Merry Christmas》+《Jingle Bells》轻快八音盒串烧
+        this.melody = [
+          // We Wish You a Merry Christmas
+          ["D4", 0.36], ["G4", 0.36], ["G4", 0.2], ["A4", 0.2], ["G4", 0.2], ["F4", 0.2],
+          ["E4", 0.36], ["E4", 0.36], ["E4", 0.36],
+          ["A4", 0.36], ["A4", 0.2], ["B4", 0.2], ["A4", 0.2], ["G4", 0.2],
+          ["F4", 0.36], ["D4", 0.36], ["D4", 0.36],
+          ["B4", 0.36], ["B4", 0.2], ["C5", 0.2], ["B4", 0.2], ["A4", 0.2],
+          ["G4", 0.36], ["E4", 0.36], ["D4", 0.2], ["D4", 0.2],
+          ["E4", 0.36], ["A4", 0.36], ["F4", 0.36], ["G4", 0.72],
+          ["REST", 0.25],
+          // Jingle Bells Chorus
+          ["E5", 0.26], ["E5", 0.26], ["E5", 0.5],
+          ["E5", 0.26], ["E5", 0.26], ["E5", 0.5],
+          ["E5", 0.26], ["G5", 0.26], ["C5", 0.36], ["D5", 0.2], ["E5", 0.72],
+          ["F5", 0.26], ["F5", 0.26], ["F5", 0.36], ["F5", 0.2],
+          ["F5", 0.26], ["E5", 0.26], ["E5", 0.26], ["E5", 0.2],
+          ["E5", 0.26], ["D5", 0.26], ["D5", 0.26], ["E5", 0.26], ["D5", 0.45], ["G5", 0.55],
+          ["REST", 0.4]
+        ];
+      }
+
+      unlockAndStart() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.ctx) {
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        if (!this.isPlaying && !this.isMuted) {
+          this.isPlaying = true;
+          this.scheduleNext();
+        }
+      }
+
+      playTone(freq, duration) {
+        if (!this.ctx || this.isMuted || freq <= 0) return;
+        const now = this.ctx.currentTime;
+        const master = this.ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.09, now + 0.015);
+        master.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(duration * 1.4, 0.45));
+        master.connect(this.ctx.destination);
+
+        const osc1 = this.ctx.createOscillator();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = this.ctx.createOscillator();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const harmonicGain = this.ctx.createGain();
+        harmonicGain.gain.setValueAtTime(0.22, now);
+
+        osc1.connect(master);
+        osc2.connect(harmonicGain);
+        harmonicGain.connect(master);
+
+        const stopAt = now + Math.max(duration * 1.45, 0.5);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(stopAt);
+        osc2.stop(stopAt);
+      }
+
+      playSparkleChime() {
+        if (!this.ctx || this.isMuted) return;
+        const notes = [this.FREQ.G5, this.FREQ.E5, this.FREQ.C5];
+        notes.forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.25), idx * 55);
+        });
+      }
+
+      scheduleNext() {
+        if (!this.isPlaying || this.isMuted) return;
+        const [note, dur] = this.melody[this.noteIndex];
+        this.playTone(this.FREQ[note] || 0, dur);
+        this.noteIndex = (this.noteIndex + 1) % this.melody.length;
+        this.timer = setTimeout(() => this.scheduleNext(), dur * 1000);
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.isMuted) {
+          this.isPlaying = false;
+          clearTimeout(this.timer);
+        } else {
+          this.unlockAndStart();
+        }
+        return !this.isMuted;
+      }
+
+      pauseTemporarily() {
+        if (this.isPlaying) {
+          this.isPlaying = false;
+          clearTimeout(this.timer);
+        }
+      }
+
+      resumeIfAllowed() {
+        if (!this.isMuted && this.ctx && !this.isPlaying) {
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          this.isPlaying = true;
+          this.scheduleNext();
+        }
+      }
+    }
+
+    // ============================================================
+    // 2. 圣诞夜空 Canvas 引擎（星空 + 飘雪 + 3D流光圣诞树 + 烟花）
+    // ============================================================
+    class ChristmasScene {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.width = 0;
+        this.height = 0;
+        this.dpr = 1;
+
+        this.mode = "ambient"; // "ambient" | "celebrate"
+        this.time = 0;
+        this.revealProgress = 0; // 0 -> 1 圣诞树点亮进度
+        this.treeAngle = 0;
+        this.treeBoostGlow = 0;
+
+        this.stars = [];
+        this.snowflakes = [];
+        this.treeParticles = [];
+        this.groundDust = [];
+        this.rockets = [];
+        this.sparks = [];
+        this.fireworkCooldown = 0;
+
+        this.palettes = [
+          ["#ffd166", "#ffbe0b", "#fff3b0", "#fb5607"], // 暖金流火
+          ["#ff4d6d", "#ff8fa3", "#ffd166", "#ffffff"], // 玫瑰金红
+          ["#4cc9f0", "#80ffdb", "#ffd166", "#ffffff"], // 冰蓝星光
+          ["#38b000", "#70e000", "#ffd166", "#ff595e"], // 经典圣诞
+          ["#c77dff", "#e0aaff", "#ffd166", "#80ffdb"]  // 梦幻极光
+        ];
+
+        this.resize();
+        this.initStars();
+        this.initSnow();
+        this.initTree();
+      }
+
+      resize() {
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.canvas.width = Math.floor(this.width * this.dpr);
+        this.canvas.height = Math.floor(this.height * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+
+      initStars() {
+        const count = 95;
+        this.stars = Array.from({ length: count }, () => ({
+          x: Math.random(),
+          y: Math.random() * 0.78,
+          r: 0.6 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.8 + Math.random() * 2.2
+        }));
+      }
+
+      initSnow() {
+        const count = 95;
+        this.snowflakes = Array.from({ length: count }, () => this.createSnowflake(true));
+      }
+
+      createSnowflake(randomY = false) {
+        const depth = Math.random();
+        return {
+          x: Math.random() * this.width,
+          y: randomY ? Math.random() * this.height : -10,
+          r: 1.0 + depth * 2.8,
+          speedY: 18 + depth * 42,
+          driftAmp: 10 + depth * 20,
+          driftFreq: 0.4 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.25 + depth * 0.65
+        };
+      }
+
+      initTree() {
+        this.treeParticles = [];
+        // 1) 翠绿树身粒子（带层次感的圆锥分布）
+        const foliageCount = 680;
+        for (let i = 0; i < foliageCount; i++) {
+          const h = Math.pow(Math.random(), 0.82); // 0=底部, 1=树顶
+          const tierWave = 1 + 0.14 * Math.sin(h * Math.PI * 10); // 枝叶层次波浪
+          const maxR = (1 - h) * 0.95 * tierWave + 0.03;
+          const r = maxR * (0.45 + 0.55 * Math.sqrt(Math.random()));
+          const angle = Math.random() * Math.PI * 2;
+          const colors = ["#10b981", "#2ec4b6", "#34d399", "#059669", "#6ee7b7"];
+          this.treeParticles.push({
+            type: "foliage",
+            h,
+            r,
+            angle,
+            size: 1.3 + Math.random() * 2.1,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            twinkleSpeed: 1.5 + Math.random() * 2.5,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        // 2) 金色流光螺旋丝带
+        const ribbonCount = 260;
+        for (let i = 0; i < ribbonCount; i++) {
+          const h = i / ribbonCount;
+          const angle = h * Math.PI * 2 * 5.5;
+          const r = (1 - h) * 0.98 + 0.03;
+          this.treeParticles.push({
+            type: "ribbon",
+            h,
+            r,
+            angle,
+            size: 1.8 + Math.random() * 1.8,
+            color: i % 3 === 0 ? "#fff3b0" : "#ffd166",
+            twinkleSpeed: 3 + Math.random() * 2,
+            phase: i * 0.2
+          });
+        }
+
+        // 3) 彩色圣诞彩球灯饰
+        const ornamentCount = 95;
+        const ornamentColors = ["#ff4d6d", "#ffd166", "#4cc9f0", "#fff3b0", "#ff758f", "#c77dff"];
+        for (let i = 0; i < ornamentCount; i++) {
+          const h = 0.05 + Math.random() * 0.88;
+          const r = (1 - h) * 0.98 + 0.04;
+          const angle = Math.random() * Math.PI * 2;
+          this.treeParticles.push({
+            type: "ornament",
+            h,
+            r,
+            angle,
+            size: 2.8 + Math.random() * 2.2,
+            color: ornamentColors[i % ornamentColors.length],
+            twinkleSpeed: 2.2 + Math.random() * 3.2,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        // 4) 树底雪地光斑
+        this.groundDust = Array.from({ length: 65 }, () => ({
+          angle: Math.random() * Math.PI * 2,
+          r: 0.2 + Math.random() * 1.15,
+          size: 1.2 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      startCelebration() {
+        this.mode = "celebrate";
+        this.revealProgress = 0.02;
+        this.fireworkCooldown = 0.35;
+        // 开场礼炮三连发
+        this.launchSalute(3);
+      }
+
+      resetToAmbient() {
+        this.mode = "ambient";
+        this.revealProgress = 0;
+        this.rockets = [];
+        this.sparks = [];
+      }
+
+      launchSalute(count = 4) {
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            const targetX = this.width * (0.18 + Math.random() * 0.64);
+            const targetY = this.height * (0.14 + Math.random() * 0.28);
+            this.spawnRocket(targetX, targetY);
+          }, i * 240);
+        }
+      }
+
+      spawnRocket(targetX, targetY) {
+        const startX = targetX + (Math.random() - 0.5) * 90;
+        const startY = this.height * 0.92;
+        const travelTime = 0.52 + Math.random() * 0.25;
+        const palette = this.palettes[Math.floor(Math.random() * this.palettes.length)];
+        this.rockets.push({
+          x: startX,
+          y: startY,
+          vx: (targetX - startX) / travelTime,
+          vy: (targetY - startY) / travelTime,
+          targetY,
+          palette,
+          trail: []
+        });
+      }
+
+      burstAt(x, y, palette, count = 68, isGoldenDust = false) {
+        const chosen = palette || this.palettes[Math.floor(Math.random() * this.palettes.length)];
+        const ringMode = !isGoldenDust && Math.random() < 0.35;
+        for (let i = 0; i < count; i++) {
+          const angle = ringMode
+            ? (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.08
+            : Math.random() * Math.PI * 2;
+          const speed = ringMode
+            ? (115 + Math.random() * 45)
+            : (40 + Math.pow(Math.random(), 0.6) * 185);
+          this.sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color: chosen[Math.floor(Math.random() * chosen.length)],
+            size: isGoldenDust ? 1.8 + Math.random() * 2.2 : 1.6 + Math.random() * 2.4,
+            life: 0,
+            maxLife: (isGoldenDust ? 0.9 : 1.15) + Math.random() * 0.65,
+            gravity: isGoldenDust ? 55 : 115,
+            drag: 0.965,
+            trail: []
+          });
+        }
+      }
+
+      getTreeMetrics() {
+        const isCompact = this.width < 600;
+        const treeHeight = Math.min(this.height * (isCompact ? 0.44 : 0.52), 430);
+        const treeRadius = Math.min(this.width * (isCompact ? 0.33 : 0.24), treeHeight * 0.46);
+        const baseY = this.height * (isCompact ? 0.77 : 0.80);
+        const centerX = this.width * 0.5;
+        return { centerX, baseY, treeHeight, treeRadius };
+      }
+
+      handleTap(clientX, clientY) {
+        if (this.mode !== "celebrate") return false;
+        const { centerX, baseY, treeHeight, treeRadius } = this.getTreeMetrics();
+        const topY = baseY - treeHeight;
+        const inTreeY = clientY >= topY - 24 && clientY <= baseY + 12;
+        const progress = Math.max(0, Math.min(1, (baseY - clientY) / treeHeight));
+        const halfWidthAtY = (1 - progress * 0.85) * treeRadius + 28;
+        const inTreeX = Math.abs(clientX - centerX) <= halfWidthAtY;
+
+        if (inTreeY && inTreeX) {
+          this.treeBoostGlow = 1;
+          this.burstAt(clientX, clientY, ["#ffd166", "#fff3b0", "#ffffff", "#6ee7b7"], 44, true);
+          return "tree";
+        } else {
+          // 点击夜空直接绽放一朵烟花
+          this.burstAt(clientX, clientY, null, 72, false);
+          return "sky";
+        }
+      }
+
+      update(dt) {
+        this.time += dt;
+
+        // 雪花飘落
+        for (let i = 0; i < this.snowflakes.length; i++) {
+          const s = this.snowflakes[i];
+          s.y += s.speedY * dt;
+          s.x += Math.sin(this.time * s.driftFreq + s.phase) * s.driftAmp * dt;
+          if (s.y > this.height + 12) {
+            this.snowflakes[i] = this.createSnowflake(false);
+          }
+          if (s.x < -15) s.x = this.width + 15;
+          if (s.x > this.width + 15) s.x = -15;
+        }
+
+        if (this.mode !== "celebrate") return;
+
+        // 圣诞树点亮与缓慢自转
+        if (this.revealProgress < 1) {
+          this.revealProgress = Math.min(1, this.revealProgress + dt * 0.52);
+        }
+        this.treeAngle += dt * 0.42;
+        if (this.treeBoostGlow > 0) {
+          this.treeBoostGlow = Math.max(0, this.treeBoostGlow - dt * 1.4);
+        }
+
+        // 自动烟花节奏
+        this.fireworkCooldown -= dt;
+        if (this.fireworkCooldown <= 0) {
+          this.fireworkCooldown = 1.25 + Math.random() * 1.2;
+          const tx = this.width * (0.14 + Math.random() * 0.72);
+          const ty = this.height * (0.14 + Math.random() * 0.34);
+          this.spawnRocket(tx, ty);
+        }
+
+        // 更新火箭
+        for (let i = this.rockets.length - 1; i >= 0; i--) {
+          const r = this.rockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 7) r.trail.shift();
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          if (r.y <= r.targetY) {
+            this.burstAt(r.x, r.y, r.palette, 64 + Math.floor(Math.random() * 24));
+            this.rockets.splice(i, 1);
+          }
+        }
+
+        // 更新火花粒子
+        const dragFactor = Math.pow(0.965, dt * 60);
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+          const p = this.sparks[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 4) p.trail.shift();
+          p.vx *= dragFactor;
+          p.vy = p.vy * dragFactor + p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            this.sparks.splice(i, 1);
+          }
+        }
+      }
+
+      drawStarShape(cx, cy, outerR, innerR, points, alpha, glowScale = 1) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // 外发光光晕
+        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, outerR * 3.4 * glowScale);
+        grad.addColorStop(0, `rgba(255, 243, 176, ${0.75 * alpha})`);
+        grad.addColorStop(0.35, `rgba(255, 209, 102, ${0.32 * alpha})`);
+        grad.addColorStop(1, "rgba(255, 209, 102, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, outerR * 3.4 * glowScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 十字星芒
+        ctx.strokeStyle = `rgba(255, 248, 214, ${0.45 * alpha})`;
+        ctx.lineWidth = 1.4;
+        const rayLen = outerR * 2.2 * glowScale;
+        ctx.beginPath();
+        ctx.moveTo(-rayLen, 0);
+        ctx.lineTo(rayLen, 0);
+        ctx.moveTo(0, -rayLen);
+        ctx.lineTo(0, rayLen);
+        ctx.stroke();
+
+        // 五角星主体
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const rad = (i * Math.PI) / points - Math.PI / 2;
+          const r = i % 2 === 0 ? outerR : innerR;
+          const px = Math.cos(rad) * r;
+          const py = Math.sin(rad) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = `rgba(255, 242, 178, ${alpha})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      render() {
+        const ctx = this.ctx;
+        // 1. 深邃夜空渐变底色
+        const sky = ctx.createLinearGradient(0, 0, 0, this.height);
+        sky.addColorStop(0, "#040713");
+        sky.addColorStop(0.55, "#0b1430");
+        sky.addColorStop(1, "#162344");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // 柔和的中心氛围光
+        const { centerX, baseY, treeHeight, treeRadius } = this.getTreeMetrics();
+        if (this.mode === "celebrate") {
+          const aura = ctx.createRadialGradient(
+            centerX,
+            baseY - treeHeight * 0.45,
+            10,
+            centerX,
+            baseY - treeHeight * 0.45,
+            treeHeight * 0.95
+          );
+          aura.addColorStop(0, `rgba(255, 209, 102, ${0.11 * this.revealProgress + this.treeBoostGlow * 0.08})`);
+          aura.addColorStop(0.5, `rgba(46, 196, 182, ${0.07 * this.revealProgress})`);
+          aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = aura;
+          ctx.fillRect(0, 0, this.width, this.height);
+        }
+
+        // 2. 闪烁繁星
+        for (let i = 0; i < this.stars.length; i++) {
+          const st = this.stars[i];
+          const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time * st.speed + st.phase));
+          ctx.fillStyle = `rgba(255, 248, 225, ${twinkle * 0.78})`;
+          ctx.beginPath();
+          ctx.arc(st.x * this.width, st.y * this.height, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. 烟花火箭与粒子（画在圣诞树后方偏上，营造纵深夜空感）
+        if (this.mode === "celebrate") {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+
+          for (let i = 0; i < this.rockets.length; i++) {
+            const r = this.rockets[i];
+            for (let t = 0; t < r.trail.length; t++) {
+              const pt = r.trail[t];
+              const a = (t + 1) / r.trail.length;
+              ctx.fillStyle = `rgba(255, 226, 150, ${a * 0.65})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 1.8 * a, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = "#fff8dc";
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          for (let i = 0; i < this.sparks.length; i++) {
+            const p = this.sparks[i];
+            const progress = p.life / p.maxLife;
+            const alpha = Math.max(0, 1 - Math.pow(progress, 1.55));
+            const twinkle = progress > 0.55 ? 0.55 + 0.45 * Math.sin(this.time * 24 + i) : 1;
+
+            if (p.trail.length > 1) {
+              ctx.strokeStyle = p.color;
+              ctx.globalAlpha = alpha * 0.38 * twinkle;
+              ctx.lineWidth = p.size * 0.85;
+              ctx.beginPath();
+              ctx.moveTo(p.trail[0].x, p.trail[0].y);
+              for (let t = 1; t < p.trail.length; t++) {
+                ctx.lineTo(p.trail[t].x, p.trail[t].y);
+              }
+              ctx.lineTo(p.x, p.y);
+              ctx.stroke();
+            }
+
+            ctx.globalAlpha = alpha * twinkle;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * (1 - progress * 0.35), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        // 4. 3D 粒子圣诞树
+        if (this.mode === "celebrate") {
+          this.renderTree(centerX, baseY, treeHeight, treeRadius);
+        }
+
+        // 5. 前景飘雪
+        for (let i = 0; i < this.snowflakes.length; i++) {
+          const s = this.snowflakes[i];
+          ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      renderTree(centerX, baseY, treeHeight, treeRadius) {
+        const ctx = this.ctx;
+        const fov = 340;
+
+        // 树底雪地柔光
+        const groundGrad = ctx.createRadialGradient(centerX, baseY + 6, 4, centerX, baseY + 6, treeRadius * 1.45);
+        groundGrad.addColorStop(0, `rgba(255, 224, 140, ${0.24 * this.revealProgress})`);
+        groundGrad.addColorStop(0.55, `rgba(76, 201, 240, ${0.1 * this.revealProgress})`);
+        groundGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = groundGrad;
+        ctx.beginPath();
+        ctx.ellipse(centerX, baseY + 8, treeRadius * 1.45, treeRadius * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 树干暖光轮廓
+        if (this.revealProgress > 0.08) {
+          const trunkAlpha = Math.min(1, (this.revealProgress - 0.08) * 3);
+          ctx.fillStyle = `rgba(120, 74, 42, ${0.75 * trunkAlpha})`;
+          ctx.fillRect(centerX - 8, baseY - 12, 16, 22);
+        }
+
+        // 计算并按 z 轴排序 3D 粒子
+        const projected = [];
+        for (let i = 0; i < this.treeParticles.length; i++) {
+          const pt = this.treeParticles[i];
+          if (pt.h > this.revealProgress) continue;
+
+          const rot = pt.angle + this.treeAngle;
+          const x3d = Math.cos(rot) * pt.r * treeRadius;
+          const z3d = Math.sin(rot) * pt.r * treeRadius;
+          const scale = fov / (fov + z3d + treeRadius * 0.6);
+          const sx = centerX + x3d * scale;
+          const sy = baseY - pt.h * treeHeight + z3d * 0.14 * scale;
+
+          const depthAlpha = Math.max(0.28, Math.min(1, (z3d + treeRadius) / (treeRadius * 2) * 0.65 + 0.35));
+          const twinkle = 0.68 + 0.32 * Math.sin(this.time * pt.twinkleSpeed + pt.phase);
+          const boost = 1 + this.treeBoostGlow * 0.45;
+
+          projected.push({
+            sx,
+            sy,
+            z3d,
+            size: pt.size * scale * boost,
+            color: pt.color,
+            alpha: depthAlpha * twinkle,
+            isOrnament: pt.type !== "foliage"
+          });
+        }
+
+        projected.sort((a, b) => b.z3d - a.z3d);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        // 树底微尘光圈
+        for (let i = 0; i < this.groundDust.length; i++) {
+          const g = this.groundDust[i];
+          const rot = g.angle + this.treeAngle * 0.35;
+          const gx = centerX + Math.cos(rot) * g.r * treeRadius;
+          const gy = baseY + 6 + Math.sin(rot) * g.r * treeRadius * 0.22;
+          const ga = (0.2 + 0.3 * Math.sin(this.time * 2 + g.phase)) * this.revealProgress;
+          ctx.fillStyle = `rgba(255, 226, 154, ${Math.max(0, ga)})`;
+          ctx.beginPath();
+          ctx.arc(gx, gy, g.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 绘制圣诞树粒子
+        for (let i = 0; i < projected.length; i++) {
+          const p = projected[i];
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, p.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (p.isOrnament) {
+            ctx.globalAlpha = p.alpha * 0.24;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, p.size * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // 树顶之星（当光线爬升到顶部附近时点亮）
+        if (this.revealProgress > 0.85) {
+          const starAlpha = Math.min(1, (this.revealProgress - 0.85) / 0.15);
+          const pulse = 1 + 0.12 * Math.sin(this.time * 3.2) + this.treeBoostGlow * 0.25;
+          this.drawStarShape(centerX, baseY - treeHeight - 10, 14 * pulse, 6.2 * pulse, 5, starAlpha, pulse);
+        }
+      }
+    }
+
+    // ============================================================
+    // 3. 页面交互与状态流转
+    // ============================================================
+    const canvas = document.getElementById("scene");
+    const entryLayer = document.getElementById("entryLayer");
+    const entryCard = document.getElementById("entryCard");
+    const nameForm = document.getElementById("nameForm");
+    const nameInput = document.getElementById("nameInput");
+    const errorHint = document.getElementById("errorHint");
+    const celebrationLayer = document.getElementById("celebrationLayer");
+    const greetingMain = document.getElementById("greetingMain");
+    const greetingSub = document.getElementById("greetingSub");
+    const senderSign = document.getElementById("senderSign");
+    const heroBadge = document.getElementById("heroBadge");
+    const audioBtn = document.getElementById("audioBtn");
+    const moreFireworksBtn = document.getElementById("moreFireworksBtn");
+    const renameBtn = document.getElementById("renameBtn");
+
+    // 同步配置文案到页面
+    document.getElementById("introBadge").textContent = CONFIG.introBadge;
+    document.getElementById("introTitle").textContent = CONFIG.introTitle;
+    document.getElementById("introSubtitle").textContent = CONFIG.introSubtitle;
+    nameInput.placeholder = CONFIG.inputPlaceholder;
+    document.getElementById("openBtn").textContent = CONFIG.buttonText;
+    heroBadge.textContent = CONFIG.giftNumber
+      ? `🎄 Merry Christmas · ${CONFIG.giftNumber}号礼物`
+      : "🎄 Merry Christmas";
+    if (CONFIG.giftNumber) {
+      document.title = `${CONFIG.giftNumber}号神秘圣诞礼物 🎄`;
+    } else {
+      document.title = "神秘圣诞礼物 🎄";
+    }
+
+    const scene = new ChristmasScene(canvas);
+    const musicBox = new ChristmasMusicBox();
+
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      scene.update(dt);
+      scene.render();
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    window.addEventListener("resize", () => scene.resize());
+
+    nameInput.addEventListener("input", () => {
+      if (nameInput.value.trim()) {
+        errorHint.classList.remove("show");
+      }
+    });
+
+    nameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) {
+        errorHint.classList.add("show");
+        entryCard.classList.remove("shake");
+        void entryCard.offsetWidth;
+        entryCard.classList.add("shake");
+        nameInput.focus();
+        return;
+      }
+
+      nameInput.blur();
+      errorHint.classList.remove("show");
+
+      // 填充专属祝福
+      greetingMain.textContent = CONFIG.greetingTemplate.replace(/\{name\}/g, name);
+      greetingSub.textContent = CONFIG.subGreeting;
+      senderSign.textContent = CONFIG.senderSign;
+
+      // 触发开盒动画与音乐
+      musicBox.unlockAndStart();
+      audioBtn.classList.add("visible", "playing");
+      entryLayer.classList.add("opening");
+
+      setTimeout(() => {
+        entryLayer.classList.add("hidden");
+        celebrationLayer.classList.add("visible");
+        scene.startCelebration();
+      }, 360);
+    });
+
+    // 点击夜空放烟花 / 点击圣诞树撒星光
+    canvas.addEventListener("pointerdown", (e) => {
+      const hit = scene.handleTap(e.clientX, e.clientY);
+      if (hit === "tree") {
+        musicBox.playSparkleChime();
+      }
+    });
+
+    moreFireworksBtn.addEventListener("click", () => {
+      scene.launchSalute(5);
+    });
+
+    renameBtn.addEventListener("click", () => {
+      celebrationLayer.classList.remove("visible");
+      entryLayer.classList.remove("opening", "hidden");
+      scene.resetToAmbient();
+      setTimeout(() => nameInput.focus(), 250);
+    });
+
+    audioBtn.addEventListener("click", () => {
+      const isNowPlaying = musicBox.toggleMute();
+      audioBtn.classList.toggle("playing", isNowPlaying);
+      audioBtn.style.opacity = isNowPlaying ? "1" : "0.55";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        musicBox.pauseTemporarily();
+      } else if (celebrationLayer.classList.contains("visible")) {
+        musicBox.resumeIfAllowed();
+      }
+    });
+  </script>
+</body>
+</html>
