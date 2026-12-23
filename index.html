@@ -1188,6 +1188,29 @@
           });
         }
 
+        // 层叠裙边：沿着 5 层叶片波峰的底缘加一圈收边粒子，让树身轮廓有清晰的层次
+        const skirtLayers = [0.05, 0.25, 0.45, 0.65, 0.85];
+        for (let t = 0; t < skirtLayers.length; t++) {
+          const hBase = skirtLayers[t];
+          const skirtCount = 46;
+          for (let i = 0; i < skirtCount; i++) {
+            const h = hBase + (Math.random() - 0.5) * 0.024;
+            const maxR = (1 - h) * 0.95 * 1.14 + 0.03;
+            const r = maxR * (0.8 + 0.26 * Math.sqrt(Math.random()));
+            this.treeParticles.push({
+              type: "skirt",
+              h,
+              r,
+              angle: (i / skirtCount) * Math.PI * 2 + Math.random() * 0.2,
+              size: 1.45 + Math.random() * 1.55,
+              colorIndex: i + t * 17,
+              color: "#ffffff",
+              twinkleSpeed: 0.5 + Math.random() * 0.6,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+
         // 树身精致 3D 小挂件（铃铛、拐杖糖、雪花、圣诞袜、迷你星）
         const charmKinds = ["bell", "candycane", "snowflake", "stocking", "star"];
         this.treeCharms = [];
@@ -1222,6 +1245,11 @@
             pt.color = pt.colorIndex % 3 === 0 ? th.ribbon[0] : th.ribbon[1];
           } else if (pt.type === "ribbonB") {
             pt.color = th.ribbonB[pt.colorIndex % th.ribbonB.length];
+          } else if (pt.type === "skirt") {
+            // 层叠雪边：霜白 + 亮绿受光叶混排
+            pt.color = pt.colorIndex % 4 === 0
+              ? th.snowTop
+              : th.foliage[pt.colorIndex % 2 === 0 ? 4 : 0];
           } else {
             pt.color = th.ornaments[pt.colorIndex % th.ornaments.length];
           }
@@ -1652,13 +1680,40 @@
         ctx.arc(0, 0, outerR * 3.6 * glowScale, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(255, 248, 224, ${0.52 * alpha})`;
-        ctx.lineWidth = 1.4;
-        const rayLen = outerR * 2.4 * glowScale;
-        ctx.beginPath();
-        ctx.moveTo(-rayLen, 0); ctx.lineTo(rayLen, 0);
-        ctx.moveTo(0, -rayLen); ctx.lineTo(0, rayLen);
-        ctx.stroke();
+        const rayLen = outerR * 3.6 * glowScale;
+        const flarePulse = 0.88 + 0.12 * Math.sin(this.time * 1.25);
+        // 主十字星芒（中心亮、末端渐隐）
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2;
+          const gx1 = Math.cos(ang) * rayLen * flarePulse;
+          const gy1 = Math.sin(ang) * rayLen * flarePulse;
+          const rayGrad = ctx.createLinearGradient(0, 0, gx1, gy1);
+          rayGrad.addColorStop(0, `rgba(255, 250, 232, ${0.9 * alpha})`);
+          rayGrad.addColorStop(0.42, `rgba(${starRgb}, ${0.36 * alpha})`);
+          rayGrad.addColorStop(1, `rgba(${starRgb}, 0)`);
+          ctx.strokeStyle = rayGrad;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(gx1, gy1);
+          ctx.stroke();
+        }
+        // 斜向短芒
+        for (let k = 0; k < 4; k++) {
+          const ang = Math.PI / 4 + (k * Math.PI) / 2;
+          const len2 = rayLen * 0.46 * flarePulse;
+          const dx2 = Math.cos(ang) * len2;
+          const dy2 = Math.sin(ang) * len2;
+          const diagGrad = ctx.createLinearGradient(0, 0, dx2, dy2);
+          diagGrad.addColorStop(0, `rgba(255, 248, 224, ${0.5 * alpha})`);
+          diagGrad.addColorStop(1, `rgba(${starRgb}, 0)`);
+          ctx.strokeStyle = diagGrad;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(dx2, dy2);
+          ctx.stroke();
+        }
 
         ctx.beginPath();
         for (let i = 0; i < points * 2; i++) {
@@ -1682,7 +1737,7 @@
         ctx.save();
         ctx.translate(charm.sx, charm.sy);
         ctx.rotate(sway);
-        ctx.scale(charm.scale * 0.92, charm.scale * 0.92);
+        ctx.scale(charm.scale * 1.45, charm.scale * 1.45);
         ctx.globalAlpha = charm.alpha;
 
         if (charm.kind === "bell") {
@@ -1861,6 +1916,19 @@
 
         if (this.revealProgress < 0.12) return;
         const giftAlpha = Math.min(1, (this.revealProgress - 0.12) * 2.4);
+
+        // 树脚雪堆：让圣诞树"站"在雪地上
+        ctx.save();
+        const moundAlpha = Math.min(1, (this.revealProgress - 0.12) * 2);
+        const moundGrad = ctx.createRadialGradient(centerX, baseY + 10, 2, centerX, baseY + 10, treeRadius * 1.2);
+        moundGrad.addColorStop(0, `rgba(255, 255, 255, ${0.5 * moundAlpha})`);
+        moundGrad.addColorStop(0.55, `rgba(255, 255, 255, ${0.16 * moundAlpha})`);
+        moundGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = moundGrad;
+        ctx.beginPath();
+        ctx.ellipse(centerX, baseY + 10, treeRadius * 1.2, treeRadius * 0.27, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // 2. 树下可爱礼物盒堆
         const gifts = [
@@ -2055,16 +2123,17 @@
             : 0;
           const beatBoost = pt.type !== "foliage" ? this.musicPulse * 0.08 : 0;
 
+          const isSkirt = pt.type === "skirt";
           const depthAlpha = Math.max(0.32, Math.min(1, (z3d + treeRadius) / (treeRadius * 2) * 0.62 + 0.38));
           const twinkle = 0.84 + 0.16 * Math.sin(this.time * pt.twinkleSpeed + pt.phase);
           const boost = 1 + this.treeBoostGlow * 0.32 + waveBoost + novaBoost + beatBoost;
 
           projected.push({
             sx, sy, z3d,
-            size: pt.size * scale * boost,
+            size: pt.size * scale * boost * (isSkirt ? 1.08 : 1),
             color: pt.color,
-            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38),
-            isOrnament: pt.type !== "foliage"
+            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38 + (isSkirt ? 0.14 : 0)),
+            isOrnament: pt.type !== "foliage" && !isSkirt
           });
         }
 
