@@ -672,6 +672,141 @@
       background: rgba(255, 209, 102, 0.2);
       border-color: rgba(255, 209, 102, 0.55);
     }
+
+    /* ============================================================
+       圣诞好运签卡片
+       ============================================================ */
+    .fortune-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(14, 10, 34, 0.35), rgba(4, 7, 19, 0.78));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .fortune-layer.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fortune-card {
+      width: min(300px, 84vw);
+      border-radius: 22px;
+      padding: 2px;
+      background: linear-gradient(155deg, #fff6cf 0%, #ffd166 32%, #ff9f43 68%, #ffe08a 100%);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 46px rgba(255, 209, 102, 0.3);
+      transform: translateY(28px) scale(0.86);
+      opacity: 0;
+      transition: transform 0.46s cubic-bezier(0.2, 1.35, 0.35, 1), opacity 0.3s ease;
+    }
+
+    .fortune-layer.show .fortune-card {
+      transform: none;
+      opacity: 1;
+    }
+
+    .fortune-inner {
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      text-align: center;
+      color: #fff7e2;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 209, 102, 0.26), transparent 58%),
+        linear-gradient(168deg, #8a1a26 0%, #a61e2e 46%, #6f1020 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fortune-inner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 224, 140, 0.35);
+      pointer-events: none;
+    }
+
+    .fortune-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: rgba(255, 236, 190, 0.92);
+      margin-bottom: 14px;
+    }
+
+    .fortune-no {
+      font-size: 11px;
+      color: rgba(255, 236, 190, 0.72);
+    }
+
+    .fortune-tier {
+      display: inline-block;
+      padding: 3px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 140, 0.6);
+      background: rgba(255, 209, 102, 0.16);
+      color: #ffe9a8;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      margin-bottom: 12px;
+    }
+
+    .fortune-text {
+      font-size: clamp(30px, 8.4vw, 38px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      background: linear-gradient(90deg, #fff6d6 0%, #ffd166 40%, #fff6d6 60%, #ffd166 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 4.5s linear infinite;
+      filter: drop-shadow(0 2px 12px rgba(255, 209, 102, 0.35));
+      margin-bottom: 12px;
+    }
+
+    .fortune-note {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(255, 244, 219, 0.86);
+      min-height: 40px;
+      margin-bottom: 14px;
+    }
+
+    .fortune-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .fortune-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 140, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff4d6;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+
+    .fortune-btn:active { transform: scale(0.94); }
+
+    .fortune-btn.primary {
+      background: linear-gradient(135deg, #ffd166, #ffb347);
+      color: #5c1218;
+      font-weight: 700;
+      border-color: transparent;
+    }
   </style>
 </head>
 <body>
@@ -754,12 +889,31 @@
       <div id="senderSign" class="sender-sign"></div>
       <div class="interact-hint">左右滑动拨动圣诞树 · 点点挂件、礼盒、树顶星或夜空有惊喜</div>
       <div class="action-row">
+        <button id="fortuneBtn" class="pill-btn" type="button">🎋 抽一支好运签</button>
         <button id="moreFireworksBtn" class="pill-btn" type="button">🎆 再放一轮烟花</button>
         <button id="themeBtn" class="pill-btn" type="button">🎨 灯光：经典绿金</button>
         <button id="renameBtn" class="pill-btn" type="button">✏️ 换个名字</button>
       </div>
     </footer>
   </section>
+
+  <div id="fortuneLayer" class="fortune-layer" aria-hidden="true">
+    <div id="fortuneCard" class="fortune-card" role="dialog" aria-label="圣诞好运签">
+      <div class="fortune-inner">
+        <div class="fortune-head">
+          <span>🎋 圣诞好运签</span>
+          <span class="fortune-no" id="fortuneNo">第 1 签</span>
+        </div>
+        <div class="fortune-tier" id="fortuneTier">上上签</div>
+        <div class="fortune-text" id="fortuneText">来年暴富</div>
+        <div class="fortune-note" id="fortuneNote">解：钱包鼓鼓，烦恼空空。</div>
+        <div class="fortune-actions">
+          <button id="fortuneAgainBtn" class="fortune-btn" type="button">再抽一支</button>
+          <button id="fortuneCloseBtn" class="fortune-btn primary" type="button">收下好运</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     /**
@@ -2369,6 +2523,93 @@
     const scene = new ChristmasScene(canvas, audio);
     audio.onNoteBeat = () => scene.triggerMusicBeat();
 
+    // ============================================================
+    // 4. 圣诞好运签（点礼盒 / 按钮抽取）
+    // ============================================================
+    const FORTUNES = [
+      { tier: "上上签", text: "来年暴富", note: "钱包鼓鼓，烦恼空空，好运追着你跑。" },
+      { tier: "上上签", text: "平安顺遂", note: "走过的路都平坦，遇到的人都温柔。" },
+      { tier: "上上签", text: "年年有余", note: "仓里有粮，兜里有钱，日子有余香。" },
+      { tier: "上上签", text: "心想事成", note: "许下的愿，都会悄悄兑现。" },
+      { tier: "上上签", text: "财源滚滚", note: "该来的钱一分不少，该走的烦忧不回头。" },
+      { tier: "上上签", text: "锦鲤附体", note: "抽奖有份，好事有名，处处有好彩头。" },
+      { tier: "上上签", text: "岁岁安康", note: "家人平平安安，自己健健康康。" },
+      { tier: "上上签", text: "万事胜意", note: "所有的事情，都比预想的再好一点。" },
+      { tier: "上签", text: "一夜好眠", note: "今晚的觉又沉又香，明天醒来元气满满。" },
+      { tier: "上签", text: "贵人相助", note: "需要的时候，总有人愿意拉你一把。" },
+      { tier: "上签", text: "诸事顺心", note: "想办的事，都能办成。" },
+      { tier: "上签", text: "好运连连", note: "一件接着一件，停都停不下来。" },
+      { tier: "上签", text: "花开富贵", note: "日子像花一样，越开越旺。" },
+      { tier: "上签", text: "喜上眉梢", note: "这周的惊喜，已经在路上了。" },
+      { tier: "上签", text: "三餐四季", note: "每顿饭都好吃，每个季节都值得。" },
+      { tier: "上签", text: "步步高升", note: "一步一个台阶，越走越亮堂。" },
+      { tier: "上签", text: "笑口常开", note: "爱笑的人，运气不会差。" },
+      { tier: "上签", text: "丰衣足食", note: "吃得香穿得暖，日子踏实有奔头。" },
+      { tier: "上签", text: "顺风顺水", note: "出门遇顺风，做事不费劲。" },
+      { tier: "上签", text: "和气生财", note: "人和气，福气自然来。" },
+      { tier: "中签", text: "平安是福", note: "平平淡淡，也是一种安稳的甜。" },
+      { tier: "中签", text: "知足常乐", note: "今天的小确幸，也值得认真收藏。" },
+      { tier: "中签", text: "细水长流", note: "慢慢来，好日子都在后头。" },
+      { tier: "中签", text: "温故知新", note: "回头看看，每一步都没有白走。" },
+      { tier: "中签", text: "安居乐业", note: "家里暖，心里稳，工作有交代。" },
+      { tier: "中签", text: "春有百花", note: "好时候还在后面，别着急。" },
+      { tier: "中签", text: "福气满满", note: "福气这种东西，越分享越多。" },
+      { tier: "中签", text: "岁岁平安", note: "新的一岁，平安二字最值钱。" },
+      { tier: "中签", text: "吉祥如意", note: "万事从头顺，吉星高照。" },
+      { tier: "中签", text: "迎春纳福", note: "把春天迎进门，把福气留在身边。" }
+    ];
+
+    const fortuneLayer = document.getElementById("fortuneLayer");
+    const fortuneNo = document.getElementById("fortuneNo");
+    const fortuneTier = document.getElementById("fortuneTier");
+    const fortuneText = document.getElementById("fortuneText");
+    const fortuneNote = document.getElementById("fortuneNote");
+    const fortuneBtn = document.getElementById("fortuneBtn");
+    const fortuneAgainBtn = document.getElementById("fortuneAgainBtn");
+    const fortuneCloseBtn = document.getElementById("fortuneCloseBtn");
+    let lastFortuneIdx = -1;
+
+    function drawFortune() {
+      let idx = Math.floor(Math.random() * FORTUNES.length);
+      if (FORTUNES.length > 1 && idx === lastFortuneIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (FORTUNES.length - 1))) % FORTUNES.length;
+      }
+      lastFortuneIdx = idx;
+      const f = FORTUNES[idx];
+      fortuneNo.textContent = "第 " + (idx + 1) + " 签";
+      fortuneTier.textContent = f.tier;
+      fortuneText.textContent = f.text;
+      fortuneNote.textContent = "解：" + f.note;
+    }
+
+    function showFortune() {
+      if (scene.mode !== "celebrate") return;
+      drawFortune();
+      fortuneLayer.classList.add("show");
+      fortuneLayer.setAttribute("aria-hidden", "false");
+    }
+
+    function hideFortune() {
+      fortuneLayer.classList.remove("show");
+      fortuneLayer.setAttribute("aria-hidden", "true");
+    }
+
+    fortuneBtn.addEventListener("click", () => {
+      audio.playSparkleChime();
+      showFortune();
+    });
+    fortuneAgainBtn.addEventListener("click", () => {
+      audio.playSparkleChime();
+      drawFortune();
+    });
+    fortuneCloseBtn.addEventListener("click", () => {
+      audio.playTapChime(1);
+      hideFortune();
+    });
+    fortuneLayer.addEventListener("click", (e) => {
+      if (e.target === fortuneLayer) hideFortune();
+    });
+
     let currentRecipient = "";
     let tapCount = 0;
 
@@ -2500,7 +2741,10 @@
         const hit = scene.handleTap(e.clientX, e.clientY);
         if (hit === "star") audio.playSupernovaChime();
         else if (hit === "charm") audio.playSparkleChime();
-        else if (hit === "gift") audio.playTapChime(3);
+        else if (hit === "gift") {
+          audio.playTapChime(3);
+          setTimeout(showFortune, 450);
+        }
         else if (hit === "tree") audio.playSparkleChime();
       }
     }
@@ -2519,6 +2763,7 @@
     });
 
     renameBtn.addEventListener("click", () => {
+      hideFortune();
       celebrationLayer.classList.remove("visible");
       ritualLayer.classList.remove("active", "bursting");
       entryLayer.classList.remove("hidden");
