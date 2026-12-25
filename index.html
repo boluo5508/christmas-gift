@@ -1601,9 +1601,9 @@
       }
 
       pickPalette() {
-        if (Math.random() < 0.55) {
+        if (Math.random() < 0.8) {
           const th = this.theme;
-          return [th.ribbon[1], th.ornaments[0], th.star[0], th.foliage[1], "#ffffff"];
+          return [th.ribbon[1], th.ornaments[0], th.foliage[0], th.star[0], "#ffffff"];
         }
         return this.palettes[Math.floor(Math.random() * this.palettes.length)];
       }
@@ -1820,7 +1820,7 @@
 
       currentZoom() {
         return this.mode === "celebrate"
-          ? 1 + 0.055 * (1 - Math.pow(1 - Math.min(1, this.introT / 6), 2.2))
+          ? 1 + 0.12 * (1 - Math.pow(1 - Math.min(1, this.introT / 5.2), 2.4))
           : 1;
       }
 
@@ -2106,6 +2106,7 @@
         const popT = charm.popT || 0;
         const pop = popT > 0 ? 1 - popT / 0.95 : 0; // 0..1
         const popScale = pop > 0 ? 1 + 0.75 * Math.sin(Math.PI * Math.min(1, pop * 1.1)) : 1;
+        const breathe = 1 + 0.055 * Math.sin(this.time * 1.7 + charm.phase * 1.3);
         ctx.save();
         ctx.translate(charm.sx, charm.sy);
         if (pop > 0) {
@@ -2119,7 +2120,7 @@
           ctx.fill();
         }
         ctx.rotate(sway + pop * Math.PI * 2);
-        ctx.scale(charm.scale * 1.45 * popScale, charm.scale * 1.45 * popScale);
+        ctx.scale(charm.scale * 1.45 * popScale * breathe, charm.scale * 1.45 * popScale * breathe);
         ctx.globalAlpha = Math.min(1, charm.alpha + pop * 0.4);
 
         if (charm.kind === "bell") {
@@ -2974,7 +2975,7 @@
           const isSnow = pt.type === "snow";
           const depthAlpha = Math.max(0.32, Math.min(1, (z3d + treeRadius) / (treeRadius * 2) * 0.62 + 0.38));
           const twinkle = 0.84 + 0.16 * Math.sin(this.time * pt.twinkleSpeed + pt.phase);
-          const boost = 1 + this.treeBoostGlow * 0.32 + waveBoost + novaBoost + beatBoost;
+          const boost = (1 + this.treeBoostGlow * 0.32 + waveBoost + novaBoost + beatBoost) * (1 + 0.04 * Math.sin(this.time * 1.1));
 
           projected.push({
             sx, sy, z3d,
