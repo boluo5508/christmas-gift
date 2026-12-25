@@ -841,6 +841,19 @@
       color: #ffe08a;
       font-weight: 700;
     }
+
+    /* 贺卡衬线字体 */
+    .greeting-main,
+    .entry-title,
+    .fortune-text {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, "Times New Roman", serif;
+    }
+
+    .hero-badge {
+      font-family: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun", serif;
+      font-style: italic;
+      letter-spacing: 0.1em;
+    }
   </style>
 </head>
 <body>
@@ -1218,6 +1231,8 @@
       constructor(canvas, audio) {
         this.canvas = canvas;
         this.ctx = canvas.getContext("2d");
+        this.bloomCanvas = document.createElement("canvas");
+        this.bloomCtx = this.bloomCanvas.getContext("2d");
         this.audio = audio;
         this.width = 0;
         this.height = 0;
@@ -1227,6 +1242,7 @@
         this.themeIndex = 0;
         this.time = 0;
         this.uiScale = 1;
+        this.introT = 0;
         this.revealProgress = 0;
         this.treeAngle = 0;
         this.treeAngularVel = 0.42;
@@ -1236,6 +1252,8 @@
 
         this.stars = [];
         this.snowflakes = [];
+        this.bokehSnow = [];
+        this.fgBranches = null;
         this.shootingStars = [];
         this.shootingCooldown = 3.5;
 
@@ -1284,6 +1302,11 @@
         this.canvas.width = Math.floor(this.width * this.dpr);
         this.canvas.height = Math.floor(this.height * this.dpr);
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.bloomCanvas.width = Math.max(1, Math.floor(this.width / 7));
+        this.bloomCanvas.height = Math.max(1, Math.floor(this.height / 7));
+        if (this.width > 0 && this.height > 0) {
+          this.fgBranches = this.buildBranches();
+        }
       }
 
       initStars() {
@@ -1298,6 +1321,20 @@
 
       initSnow() {
         this.snowflakes = Array.from({ length: 105 }, () => this.createSnowflake(true));
+        this.bokehSnow = Array.from({ length: 14 }, () => this.createBokehFlake(true));
+      }
+
+      createBokehFlake(randomY = false) {
+        return {
+          x: Math.random() * this.width,
+          y: randomY ? Math.random() * this.height : -24,
+          r: 7 + Math.random() * 9,
+          speedY: 42 + Math.random() * 34,
+          driftAmp: 26 + Math.random() * 30,
+          driftFreq: 0.25 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.05 + Math.random() * 0.09
+        };
       }
 
       createSnowflake(randomY = false) {
@@ -1517,6 +1554,7 @@
 
       startCelebration() {
         this.mode = "celebrate";
+        this.introT = 0;
         this.revealProgress = 0.02;
         this.fireworkCooldown = 0.45;
         this.sleighCooldown = 3.2;
@@ -1525,6 +1563,7 @@
 
       resetToAmbient() {
         this.mode = "ambient";
+        this.introT = 0;
         this.revealProgress = 0;
         this.rockets = [];
         this.sparks = [];
@@ -1546,7 +1585,7 @@
         const startX = targetX + (Math.random() - 0.5) * 80;
         const startY = this.height * 0.85;
         const travelTime = 0.5 + Math.random() * 0.24;
-        const palette = this.palettes[Math.floor(Math.random() * this.palettes.length)];
+        const palette = this.pickPalette();
         const shapes = ["sphere", "heart", "ring", "willow"];
         const shape = forceShape || shapes[Math.floor(Math.random() * shapes.length)];
         this.rockets.push({
@@ -1561,8 +1600,16 @@
         });
       }
 
+      pickPalette() {
+        if (Math.random() < 0.55) {
+          const th = this.theme;
+          return [th.ribbon[1], th.ornaments[0], th.star[0], th.foliage[1], "#ffffff"];
+        }
+        return this.palettes[Math.floor(Math.random() * this.palettes.length)];
+      }
+
       burstAt(x, y, palette, shape = "sphere", isGoldenDust = false) {
-        const chosen = palette || this.palettes[Math.floor(Math.random() * this.palettes.length)];
+        const chosen = palette || this.pickPalette();
         if (!isGoldenDust && this.mode === "celebrate") {
           this.audio.playFireworkBurst();
         }
@@ -1771,8 +1818,25 @@
         return null;
       }
 
+      currentZoom() {
+        return this.mode === "celebrate"
+          ? 1 + 0.055 * (1 - Math.pow(1 - Math.min(1, this.introT / 6), 2.2))
+          : 1;
+      }
+
+      unzoomPoint(x, y) {
+        const z = this.currentZoom();
+        if (z === 1) return [x, y];
+        const zx = this.width * 0.5;
+        const zy = this.height * 0.56;
+        return [zx + (x - zx) / z, zy + (y - zy) / z];
+      }
+
       handleTap(clientX, clientY) {
         if (this.mode !== "celebrate") return false;
+        const up = this.unzoomPoint(clientX, clientY);
+        clientX = up[0];
+        clientY = up[1];
         if (this.isNearTopStar(clientX, clientY)) {
           this.triggerTreeSupernova();
           return "star";
@@ -1818,6 +1882,16 @@
           if (s.x > this.width + 15) s.x = -15;
         }
 
+        // 前景虚化大雪片
+        for (let i = 0; i < this.bokehSnow.length; i++) {
+          const b = this.bokehSnow[i];
+          b.y += b.speedY * dt;
+          b.x += Math.sin(this.time * b.driftFreq + b.phase) * b.driftAmp * dt;
+          if (b.y > this.height + 26) this.bokehSnow[i] = this.createBokehFlake(false);
+          if (b.x < -30) b.x = this.width + 30;
+          if (b.x > this.width + 30) b.x = -30;
+        }
+
         // 流星更新
         this.shootingCooldown -= dt;
         if (this.shootingCooldown <= 0) {
@@ -1841,6 +1915,7 @@
         if (this.revealProgress < 1) {
           this.revealProgress = Math.min(1, this.revealProgress + dt * 0.54);
         }
+        this.introT += dt;
         // 惯性旋转阻尼回稳到基础转速 0.42
         this.treeAngularVel += (0.42 - this.treeAngularVel) * Math.min(1, dt * 2.4);
         this.treeAngle += this.treeAngularVel * dt;
@@ -2276,6 +2351,13 @@
         const horizonY = baseY - 10;
         const u = Math.max(0.85, Math.min(1.6, treeHeight / 354));
 
+        // 地平线暖光（冷蓝夜色 ↔ 暖金雪面的过渡）
+        const hglow = ctx.createLinearGradient(0, horizonY - treeHeight * 0.16, 0, horizonY + 14);
+        hglow.addColorStop(0, "rgba(255, 190, 120, 0)");
+        hglow.addColorStop(1, "rgba(255, 190, 120, 0.13)");
+        ctx.fillStyle = hglow;
+        ctx.fillRect(0, horizonY - treeHeight * 0.16, w, treeHeight * 0.16 + 14);
+
         // 1) 远处两层雪山
         const ridge = (lineY, amp, freq, phase, topColor, bottomColor, edgeY) => {
           const grad = ctx.createLinearGradient(0, lineY - amp, 0, edgeY);
@@ -2406,6 +2488,18 @@
         ctx.fill();
         ctx.restore();
 
+        // 雪地暖金光池（倒影感）
+        ctx.save();
+        const pool = ctx.createRadialGradient(centerX, baseY + 10, 2, centerX, baseY + 10, treeRadius * 1.28);
+        pool.addColorStop(0, "rgba(255, 214, 140, " + (0.26 * this.revealProgress) + ")");
+        pool.addColorStop(0.55, "rgba(255, 196, 110, " + (0.10 * this.revealProgress) + ")");
+        pool.addColorStop(1, "rgba(255, 196, 110, 0)");
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.ellipse(centerX, baseY + 12, treeRadius * 1.28, treeRadius * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
         if (this.revealProgress < 0.12) return;
         const giftAlpha = Math.min(1, (this.revealProgress - 0.12) * 2.4);
 
@@ -2460,6 +2554,13 @@
           // 盒身
           ctx.fillStyle = g.body;
           ctx.fillRect(gx, gy, gw, gh);
+          // 盒身柔光高光
+          const sheen = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+          sheen.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+          sheen.addColorStop(0.45, "rgba(255, 255, 255, 0.02)");
+          sheen.addColorStop(1, "rgba(0, 0, 0, 0.16)");
+          ctx.fillStyle = sheen;
+          ctx.fillRect(gx, gy, gw, gh);
           // 丝带（竖条 + 横带）
           ctx.fillStyle = g.rib;
           ctx.fillRect(gx + gw / 2 - 2, gy, 4, gh);
@@ -2478,6 +2579,20 @@
           ctx.fillRect(gx - 1.5, gy - 3, gw + 3, 2);
           ctx.fillStyle = g.rib;
           ctx.fillRect(gx + gw / 2 - 2, gy - 3, 4, 5);
+          // 盖顶积雪
+          ctx.fillStyle = "rgba(244, 250, 255, 0.88)";
+          ctx.fillRect(gx - 1, gy - 4.4, gw + 2, 1.9 * gu);
+          // 蝴蝶结（两个环 + 结）
+          ctx.fillStyle = g.rib;
+          ctx.beginPath();
+          ctx.ellipse(gx + gw / 2 - 4.3 * gu, gy - 6.4 * gu, 4.4 * gu, 2.5 * gu, -0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(gx + gw / 2 + 4.3 * gu, gy - 6.4 * gu, 4.4 * gu, 2.5 * gu, 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(gx + gw / 2, gy - 5.6 * gu, 1.9 * gu, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
 
           // 盒里冒出来的小星星
@@ -2507,9 +2622,149 @@
         ctx.restore();
       }
 
+      buildBranches() {
+        const w = this.width;
+        const h = this.height;
+        const branches = [];
+        const mk = (cx, cy, dirX, dirY, len, count) => {
+          const stem = [];
+          const needles = [];
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            const x = cx + dirX * len * t + Math.sin(t * 3.1 + cx) * len * 0.08;
+            const y = cy + dirY * len * t + Math.cos(t * 2.3 + cy) * len * 0.06;
+            stem.push([x, y]);
+            for (let k = 0; k < 3; k++) {
+              const side = k === 0 ? 1 : (k === 1 ? -1 : 0);
+              const a = Math.atan2(dirY, dirX) + side * (0.6 + 0.25 * Math.sin(i * 1.7 + k));
+              const nl = (10 + 7 * Math.sin(i * 2.1 + k * 1.3)) * (1 - t * 0.35) * (h / 844 + 0.35);
+              needles.push([x, y, a, Math.max(4, nl)]);
+            }
+          }
+          return { stem, needles };
+        };
+        const lenL = Math.min(w * 0.30, h * 0.26);
+        branches.push(mk(-w * 0.02, -h * 0.01, 0.86, 0.52, lenL, 9));
+        branches.push(mk(w * 1.02, -h * 0.01, -0.86, 0.52, lenL, 9));
+        return branches;
+      }
+
+      drawForegroundBranches() {
+        const ctx = this.ctx;
+        if (!this.fgBranches) return;
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let bIdx = 0; bIdx < this.fgBranches.length; bIdx++) {
+          const br = this.fgBranches[bIdx];
+          ctx.strokeStyle = "rgba(6, 26, 20, 0.92)";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let i = 0; i < br.stem.length; i++) {
+            if (i === 0) ctx.moveTo(br.stem[i][0], br.stem[i][1]);
+            else ctx.lineTo(br.stem[i][0], br.stem[i][1]);
+          }
+          ctx.stroke();
+          for (let i = 0; i < br.needles.length; i++) {
+            const nd = br.needles[i];
+            ctx.strokeStyle = "rgba(10, 44, 34, 0.9)";
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(nd[0], nd[1]);
+            ctx.lineTo(nd[0] + Math.cos(nd[2]) * nd[3], nd[1] + Math.sin(nd[2]) * nd[3]);
+            ctx.stroke();
+          }
+          const lights = [[0.28, 0], [0.55, 1], [0.8, 2]];
+          const cols = ["255, 209, 102", "255, 128, 128", "140, 230, 200"];
+          for (let li = 0; li < lights.length; li++) {
+            const idx = Math.min(br.stem.length - 1, Math.floor(lights[li][0] * (br.stem.length - 1)));
+            const px = br.stem[idx][0];
+            const py = br.stem[idx][1] + 6;
+            const c2 = cols[(lights[li][1] + bIdx) % cols.length];
+            const tw = 0.72 + 0.28 * Math.sin(this.time * 1.8 + bIdx * 2 + li);
+            const gl = ctx.createRadialGradient(px, py, 0, px, py, 14);
+            gl.addColorStop(0, "rgba(" + c2 + ", " + (0.9 * tw) + ")");
+            gl.addColorStop(0.35, "rgba(" + c2 + ", " + (0.35 * tw) + ")");
+            gl.addColorStop(1, "rgba(" + c2 + ", 0)");
+            ctx.fillStyle = gl;
+            ctx.beginPath();
+            ctx.arc(px, py, 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      drawVignetteAndFrame() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        vg.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vg.addColorStop(0.65, "rgba(2, 4, 14, 0.28)");
+        vg.addColorStop(1, "rgba(1, 2, 10, 0.66)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+
+        const inset = Math.max(9, Math.min(w, h) * 0.022);
+        const r = Math.min(18, w * 0.045);
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 214, 130, 0.30)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(inset + r, inset);
+        ctx.lineTo(w - inset - r, inset);
+        ctx.quadraticCurveTo(w - inset, inset, w - inset, inset + r);
+        ctx.lineTo(w - inset, h - inset - r);
+        ctx.quadraticCurveTo(w - inset, h - inset, w - inset - r, h - inset);
+        ctx.lineTo(inset + r, h - inset);
+        ctx.quadraticCurveTo(inset, h - inset, inset, h - inset - r);
+        ctx.lineTo(inset, inset + r);
+        ctx.quadraticCurveTo(inset, inset, inset + r, inset);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255, 214, 130, 0.55)";
+        const corners = [[inset + 3, inset + 3], [w - inset - 3, inset + 3], [inset + 3, h - inset - 3], [w - inset - 3, h - inset - 3]];
+        for (const c of corners) {
+          ctx.beginPath();
+          ctx.moveTo(c[0], c[1] - 3.2);
+          ctx.lineTo(c[0] + 3.2, c[1]);
+          ctx.lineTo(c[0], c[1] + 3.2);
+          ctx.lineTo(c[0] - 3.2, c[1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      drawBloom() {
+        const bc = this.bloomCanvas;
+        const bctx = this.bloomCtx;
+        if (!bc || !bctx) return;
+        bctx.clearRect(0, 0, bc.width, bc.height);
+        bctx.drawImage(this.canvas, 0, 0, bc.width, bc.height);
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.27;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bc, 0, 0, this.canvas.width, this.canvas.height);
+        ctx.restore();
+      }
+
       render() {
         const ctx = this.ctx;
         const th = this.theme;
+        const zoom = this.currentZoom();
+
+        ctx.save();
+        if (zoom !== 1) {
+          const zx = this.width * 0.5;
+          const zy = this.height * 0.56;
+          ctx.translate(zx, zy);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-zx, -zy);
+        }
 
         // 1. 夜空渐变
         const sky = ctx.createLinearGradient(0, 0, 0, this.height);
@@ -2629,6 +2884,30 @@
           ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        ctx.restore();
+
+        // 8. 前景虚化大雪片（景深）
+        for (let i = 0; i < this.bokehSnow.length; i++) {
+          const b = this.bokehSnow[i];
+          const bg = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+          bg.addColorStop(0, "rgba(255, 255, 255, " + (b.alpha * 1.6) + ")");
+          bg.addColorStop(0.55, "rgba(235, 244, 255, " + (b.alpha * 0.7) + ")");
+          bg.addColorStop(1, "rgba(235, 244, 255, 0)");
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 9. 四角松枝 + 彩灯
+        this.drawForegroundBranches();
+
+        // 10. 柔光辉光
+        this.drawBloom();
+
+        // 11. 暗角 + 描金边框
+        this.drawVignetteAndFrame();
       }
 
       renderTree(centerX, baseY, treeHeight, treeRadius) {
@@ -2650,6 +2929,24 @@
           const trunkAlpha = Math.min(1, (this.revealProgress - 0.08) * 3);
           ctx.fillStyle = `rgba(120, 74, 42, ${0.78 * trunkAlpha})`;
           ctx.fillRect(centerX - 8, baseY - 12, 16, 22);
+        }
+
+        // 深色树体底衬：给点云一点体积感
+        if (this.revealProgress > 0.04) {
+          const bodyProg = Math.min(1, this.revealProgress);
+          const bodyTop = baseY - treeHeight * bodyProg;
+          const bodyHalf = treeRadius * 0.95 * Math.min(1, bodyProg + 0.15);
+          const bodyGrad = ctx.createLinearGradient(centerX, bodyTop, centerX, baseY);
+          bodyGrad.addColorStop(0, "rgba(6, 36, 28, 0)");
+          bodyGrad.addColorStop(0.35, "rgba(6, 40, 30, 0.30)");
+          bodyGrad.addColorStop(1, "rgba(4, 30, 22, 0.46)");
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.moveTo(centerX, bodyTop);
+          ctx.lineTo(centerX + bodyHalf, baseY);
+          ctx.lineTo(centerX - bodyHalf, baseY);
+          ctx.closePath();
+          ctx.fill();
         }
 
         const waveH = (this.time * 0.22) % 1.55;
