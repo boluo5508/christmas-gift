@@ -121,7 +121,7 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       text-align: center;
-      animation: cardFloatIn 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: cardFloatIn 0.75s cubic-bezier(0.22, 1, 0.36, 1), cardFloatY 5.2s ease-in-out 1s infinite;
     }
 
     @keyframes cardFloatIn {
@@ -854,6 +854,153 @@
       font-style: italic;
       letter-spacing: 0.1em;
     }
+
+    /* ---------- 入场：标题逐字浮现 / 卡片浮动 / 输入微光 ---------- */
+    .entry-title span {
+      display: inline-block;
+      background: linear-gradient(180deg, #ffffff 0%, #ffe6a7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      opacity: 0;
+      transform: translateY(12px);
+      filter: blur(4px);
+      animation: titleCharIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes titleCharIn {
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    @keyframes cardFloatY {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -6px; }
+    }
+
+    .name-input.typing {
+      box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.16), 0 0 18px rgba(255, 209, 102, 0.35);
+    }
+
+    /* ---------- 拆礼盒：旋转光环 / 点击荡开光圈 / 名字挂牌 ---------- */
+    .ritual-orbit {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 220, 140, 0.36);
+      animation: orbitSpin 14s linear infinite;
+      pointer-events: none;
+    }
+
+    .ritual-orbit::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffd166;
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.9);
+    }
+
+    @keyframes orbitSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .tap-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 150px;
+      height: 150px;
+      margin: -75px 0 0 -75px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 222, 150, 0.8);
+      pointer-events: none;
+      animation: tapRingOut 0.55s ease-out forwards;
+    }
+
+    @keyframes tapRingOut {
+      from { transform: scale(0.5); opacity: 0.95; }
+      to { transform: scale(2.05); opacity: 0; }
+    }
+
+    .gift-name-tag {
+      position: absolute;
+      left: 50%;
+      top: 57%;
+      transform: translate(-50%, -50%) rotate(-2deg);
+      max-width: 104px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fff3c4, #ffd166);
+      color: #7a1622;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      z-index: 3;
+      transition: opacity 0.25s ease;
+    }
+
+    .ritual-box-btn.tap-2 .gift-name-tag {
+      animation: tagWiggle 0.5s ease;
+    }
+
+    @keyframes tagWiggle {
+      0%, 100% { transform: translate(-50%, -50%) rotate(-2deg); }
+      30% { transform: translate(-50%, -50%) rotate(6deg); }
+      60% { transform: translate(-50%, -50%) rotate(-8deg); }
+    }
+
+    .ritual-box-btn.tap-3 .gift-name-tag {
+      opacity: 0;
+    }
+
+    /* ---------- 爆发：彩纸 / 白闪 / 震屏 ---------- */
+    .confetti-piece {
+      position: fixed;
+      z-index: 44;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 55%, rgba(255, 250, 232, 0.95), rgba(255, 226, 150, 0.62) 45%, rgba(255, 226, 150, 0) 76%);
+      opacity: 0;
+    }
+
+    .flash-overlay.flash {
+      animation: flashOut 0.62s ease-out;
+    }
+
+    @keyframes flashOut {
+      0% { opacity: 0; }
+      16% { opacity: 0.88; }
+      100% { opacity: 0; }
+    }
+
+    body.screen-shake {
+      animation: screenShake 0.46s ease;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-4px, 3px); }
+      30% { transform: translate(4px, -3px); }
+      45% { transform: translate(-3px, -2px); }
+      60% { transform: translate(3px, 2px); }
+      80% { transform: translate(-2px, 1px); }
+    }
   </style>
 </head>
 <body>
@@ -908,11 +1055,13 @@
 
     <button id="ritualBoxBtn" class="ritual-box-btn" type="button" aria-label="轻点礼盒拆开礼物">
       <div class="ritual-halo"></div>
+      <div class="ritual-orbit"></div>
       <div class="ritual-beam"></div>
       <div class="big-gift">
         <div class="big-lid">
           <div class="big-bow"></div>
         </div>
+        <div id="giftNameTag" class="gift-name-tag"></div>
       </div>
     </button>
 
@@ -961,6 +1110,8 @@
       </div>
     </div>
   </div>
+
+  <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
 
   <div id="guideTip" class="guide-tip" role="status">
     <b>小彩蛋</b>：点树下礼盒抽好运签 · 点树上挂件有惊喜 · 点树顶星星放烟花 · 左右滑动转树 ✨
@@ -1116,6 +1267,45 @@
         });
       }
 
+      playRitualStartChime() {
+        this.ensureCtx();
+        if (!this.ctx || this.isMuted) return;
+        [this.FREQ.G5, this.FREQ.C6, this.FREQ.E5].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.42, 0.07), idx * 75);
+        });
+      }
+
+      playBoxBurst() {
+        this.ensureCtx();
+        if (!this.ctx || this.isMuted) return;
+        try {
+          const now = this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(112, now);
+          o.frequency.exponentialRampToValueAtTime(42, now + 0.3);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.5);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now);
+          o.stop(now + 0.56);
+        } catch (e) {}
+        [this.FREQ.C5, this.FREQ.E5, this.FREQ.G5, this.FREQ.C6].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.34, 0.095), 55 + idx * 45);
+        });
+      }
+
+      playTierChime(step) {
+        this.ensureCtx();
+        if (!this.ctx || this.isMuted) return;
+        const scale = [this.FREQ.C5, this.FREQ.D5, this.FREQ.E5, this.FREQ.G5, this.FREQ.A5, this.FREQ.C6];
+        const f = scale[Math.min(step, scale.length - 1)];
+        if (f) this.playTone(f, 0.3, 0.075);
+      }
+
       playFireworkBurst() {
         if (!this.ctx || this.isMuted) return;
         const now = this.ctx.currentTime;
@@ -1244,6 +1434,8 @@
         this.uiScale = 1;
         this.introT = 0;
         this.revealProgress = 0;
+        this.revealHold = 0;
+        this.revealTierIdx = 0;
         this.treeAngle = 0;
         this.treeAngularVel = 0.42;
         this.treeBoostGlow = 0;
@@ -1556,6 +1748,8 @@
         this.mode = "celebrate";
         this.introT = 0;
         this.revealProgress = 0.02;
+        this.revealHold = 0;
+        this.revealTierIdx = 0;
         this.fireworkCooldown = 0.45;
         this.sleighCooldown = 3.2;
         this.launchSalute(3, true);
@@ -1565,6 +1759,8 @@
         this.mode = "ambient";
         this.introT = 0;
         this.revealProgress = 0;
+        this.revealHold = 0;
+        this.revealTierIdx = 0;
         this.rockets = [];
         this.sparks = [];
         this.sleigh = null;
@@ -1819,9 +2015,9 @@
       }
 
       currentZoom() {
-        return this.mode === "celebrate"
-          ? 1 + 0.12 * (1 - Math.pow(1 - Math.min(1, this.introT / 5.2), 2.4))
-          : 1;
+        if (this.mode !== "celebrate") return 1;
+        const p = Math.max(0, 1 - this.introT / 2.4);
+        return 1 + 0.16 * p * p;
       }
 
       unzoomPoint(x, y) {
@@ -1913,7 +2109,18 @@
         }
 
         if (this.revealProgress < 1) {
-          this.revealProgress = Math.min(1, this.revealProgress + dt * 0.54);
+          if (this.revealHold > 0) {
+            this.revealHold -= dt;
+          } else {
+            this.revealProgress = Math.min(1, this.revealProgress + dt * 0.62);
+          }
+          const tierStops = [0.05, 0.25, 0.45, 0.65, 0.85, 1];
+          if (this.revealTierIdx < tierStops.length && this.revealProgress >= tierStops[this.revealTierIdx]) {
+            const ti = this.revealTierIdx++;
+            this.revealHold = 0.17;
+            if (this.audio && this.audio.playTierChime) this.audio.playTierChime(ti);
+            this.treeBoostGlow = Math.max(this.treeBoostGlow, 0.55);
+          }
         }
         this.introT += dt;
         // 惯性旋转阻尼回稳到基础转速 0.42
@@ -3077,7 +3284,16 @@
     const renameBtn = document.getElementById("renameBtn");
 
     document.getElementById("introBadge").textContent = CONFIG.introBadge;
-    document.getElementById("introTitle").textContent = CONFIG.introTitle;
+    (function renderIntroTitle(text) {
+      const el = document.getElementById("introTitle");
+      el.textContent = "";
+      Array.from(text).forEach((ch, i) => {
+        const sp = document.createElement("span");
+        sp.textContent = ch === " " ? "\u00A0" : ch;
+        sp.style.animationDelay = (0.18 + i * 0.04).toFixed(2) + "s";
+        el.appendChild(sp);
+      });
+    })(CONFIG.introTitle);
     document.getElementById("introSubtitle").textContent = CONFIG.introSubtitle;
     nameInput.placeholder = CONFIG.inputPlaceholder;
     document.getElementById("openBtn").textContent = CONFIG.buttonText;
@@ -3213,9 +3429,61 @@
 
     window.addEventListener("resize", () => scene.resize());
 
+    let typingTimer = null;
     nameInput.addEventListener("input", () => {
       if (nameInput.value.trim()) errorHint.classList.remove("show");
+      nameInput.classList.add("typing");
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => nameInput.classList.remove("typing"), 280);
     });
+
+    const giftNameTag = document.getElementById("giftNameTag");
+    const flashOverlay = document.getElementById("flashOverlay");
+
+    function spawnTapRing(btn) {
+      const ring = document.createElement("span");
+      ring.className = "tap-ring";
+      btn.appendChild(ring);
+      setTimeout(() => ring.remove(), 640);
+    }
+
+    function spawnConfetti(x, y) {
+      const colors = ["#ffd166", "#ff5d6c", "#4cc9f0", "#80ffdb", "#fff3b0", "#ff8fa3", "#c77dff"];
+      for (let i = 0; i < 34; i++) {
+        const el = document.createElement("span");
+        el.className = "confetti-piece";
+        const size = 6 + Math.random() * 6;
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.width = size + "px";
+        el.style.height = (size * (0.45 + Math.random() * 0.6)).toFixed(1) + "px";
+        el.style.background = colors[i % colors.length];
+        el.style.borderRadius = Math.random() < 0.35 ? "50%" : "2px";
+        document.body.appendChild(el);
+        if (!el.animate) { setTimeout(() => el.remove(), 200); continue; }
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 90 + Math.random() * 190;
+        const dx = Math.cos(ang) * dist;
+        const dy = Math.sin(ang) * dist - 90 - Math.random() * 70;
+        const rot = (Math.random() - 0.5) * 900;
+        const anim = el.animate([
+          { transform: "translate(-50%, -50%) rotate(0deg)", opacity: 1 },
+          { transform: "translate(calc(-50% + " + dx.toFixed(1) + "px), calc(-50% + " + dy.toFixed(1) + "px)) rotate(" + rot.toFixed(0) + "deg)", opacity: 1, offset: 0.55 },
+          { transform: "translate(calc(-50% + " + (dx * 1.25).toFixed(1) + "px), calc(-50% + " + (dy + 270).toFixed(1) + "px)) rotate(" + (rot * 1.6).toFixed(0) + "deg)", opacity: 0 }
+        ], { duration: 1400 + Math.random() * 500, easing: "cubic-bezier(0.15, 0.7, 0.3, 1)" });
+        anim.onfinish = () => el.remove();
+      }
+    }
+
+    function triggerFlashAndShake() {
+      flashOverlay.classList.remove("flash");
+      void flashOverlay.offsetWidth;
+      flashOverlay.classList.add("flash");
+      document.body.classList.remove("screen-shake");
+      void document.body.offsetWidth;
+      document.body.classList.add("screen-shake");
+      setTimeout(() => document.body.classList.remove("screen-shake"), 520);
+    }
 
     function resetRitualUI() {
       tapCount = 0;
@@ -3243,8 +3511,10 @@
       currentRecipient = name;
 
       audio.ensureCtx();
+      audio.playRitualStartChime();
       resetRitualUI();
       ritualName.textContent = `Hi，${name}！`;
+      giftNameTag.textContent = `给 ${name}`;
 
       entryLayer.classList.add("hidden");
       setTimeout(() => {
@@ -3261,6 +3531,7 @@
       void ritualBoxBtn.offsetWidth;
       ritualBoxBtn.classList.add("jiggle", `tap-${tapCount}`);
       dots[tapCount - 1].classList.add("filled");
+      spawnTapRing(ritualBoxBtn);
 
       audio.playTapChime(tapCount);
 
@@ -3276,6 +3547,10 @@
       } else if (tapCount === 3) {
         ritualPrompt.textContent = "惊喜开启中 ✨ (3/3)";
         scene.burstAt(bx, by, ["#ffd166", "#ff4d6d", "#4cc9f0", "#ffffff"], "sphere", false);
+        audio.playBoxBurst();
+        spawnTapRing(ritualBoxBtn);
+        spawnConfetti(bx, by);
+        triggerFlashAndShake();
 
         greetingMain.textContent = CONFIG.greetingTemplate.replace(/\{name\}/g, currentRecipient);
         greetingSub.textContent = CONFIG.subGreeting;
