@@ -2448,9 +2448,9 @@
         const w = this.width;
         const h = this.height;
         const bands = [
-          { y: h * 0.20, amp: h * 0.04, span: 0.80, p: 0.0, sp: 0.05, c: "88, 226, 176", len: h * 0.115 },
-          { y: h * 0.265, amp: h * 0.036, span: 0.96, p: 1.8, sp: 0.04, c: "110, 170, 255", len: h * 0.15 },
-          { y: h * 0.15, amp: h * 0.028, span: 0.64, p: 3.2, sp: 0.045, c: "190, 130, 255", len: h * 0.08 }
+          { y: h * 0.20, amp: h * 0.044, span: 0.86, p: 0.0, sp: 0.05, c: "88, 226, 176", len: h * 0.145 },
+          { y: h * 0.265, amp: h * 0.04, span: 1.04, p: 1.8, sp: 0.04, c: "110, 170, 255", len: h * 0.185 },
+          { y: h * 0.15, amp: h * 0.03, span: 0.70, p: 3.2, sp: 0.045, c: "190, 130, 255", len: h * 0.10 }
         ];
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -2459,7 +2459,7 @@
           const drift = w * 0.11 * Math.sin(this.time * b.sp + b.p);
           const x0 = w * 0.5 - w * b.span * 0.5 + drift;
           const x1 = w * 0.5 + w * b.span * 0.5 + drift;
-          const lines = 8;
+          const lines = 9;
           for (let k = 0; k < lines; k++) {
             const kk = k / (lines - 1);
             ctx.beginPath();
@@ -2470,12 +2470,368 @@
               if (x === x0) ctx.moveTo(x, yy);
               else ctx.lineTo(x, yy);
             }
-            ctx.strokeStyle = "rgba(" + b.c + ", " + (0.05 * (1 - kk * 0.5)) + ")";
+            ctx.strokeStyle = "rgba(" + b.c + ", " + (0.068 * (1 - kk * 0.5)) + ")";
             ctx.lineWidth = Math.max(2, h * 0.0065);
             ctx.stroke();
           }
         }
         ctx.restore();
+      }
+
+      drawCloudLayer() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const clouds = [
+          { y: 0.10, x: 0.20, rx: 0.36, ry: 0.030, sp: 0.007, a: 0.065 },
+          { y: 0.33, x: 0.72, rx: 0.42, ry: 0.034, sp: 0.005, a: 0.05 },
+          { y: 0.42, x: 0.16, rx: 0.34, ry: 0.028, sp: 0.009, a: 0.045 },
+          { y: 0.06, x: 0.66, rx: 0.40, ry: 0.026, sp: 0.006, a: 0.045 }
+        ];
+        ctx.save();
+        for (const c of clouds) {
+          const cx = ((((c.x + this.time * c.sp) % 1.4) + 1.4) % 1.4) * w - w * 0.2;
+          const cy = h * c.y;
+          const rx = w * c.rx;
+          const ry = h * c.ry;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1, ry / rx);
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, rx);
+          g.addColorStop(0, "rgba(198, 216, 255, " + c.a + ")");
+          g.addColorStop(0.55, "rgba(180, 202, 250, " + (c.a * 0.5) + ")");
+          g.addColorStop(1, "rgba(180, 202, 250, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      drawGodRays(centerX, baseY, treeHeight, treeRadius) {
+        if (this.revealProgress < 0.45) return;
+        const fadeIn = Math.min(1, (this.revealProgress - 0.45) / 0.35);
+        const ctx = this.ctx;
+        const w = this.width;
+        const ox = centerX;
+        const oy = baseY - treeHeight * 0.52;
+        const R = Math.max(treeHeight * 1.5, w * 0.62);
+        const beams = 13;
+        const pulse = 0.82 + 0.18 * Math.sin(this.time * 0.7) + this.treeBoostGlow * 0.15;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < beams; i++) {
+          const baseA = -Math.PI / 2 + (i - (beams - 1) / 2) * 0.235 + Math.sin(this.time * 0.16 + i * 1.7) * 0.05;
+          const jitter = 0.5 + 0.5 * Math.sin(this.time * 0.45 + i * 2.3);
+          const halfW = 0.020 + 0.016 * jitter;
+          const len = R * (0.78 + 0.22 * Math.sin(this.time * 0.22 + i * 0.9));
+          const g = ctx.createRadialGradient(ox, oy, treeHeight * 0.2, ox, oy, len);
+          g.addColorStop(0, "rgba(255, 232, 170, " + (0.082 * fadeIn * pulse * (0.65 + 0.35 * jitter)) + ")");
+          g.addColorStop(0.45, "rgba(255, 224, 150, " + (0.036 * fadeIn * pulse) + ")");
+          g.addColorStop(1, "rgba(255, 220, 140, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(baseA - halfW) * len, oy + Math.sin(baseA - halfW) * len);
+          ctx.lineTo(ox + Math.cos(baseA + halfW) * len, oy + Math.sin(baseA + halfW) * len);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      drawVillage(horizonY, centerX, treeRadius, u) {
+        const ctx = this.ctx;
+        const w = this.width;
+        const vy = horizonY + 16;
+        const winPulse = (seed) => 0.72 + 0.28 * Math.sin(this.time * 2.1 + seed);
+
+        const house = (hx, hw, hh, smoke) => {
+          const hy = vy;
+          ctx.fillStyle = "rgba(4, 10, 26, 0.32)";
+          ctx.beginPath();
+          ctx.ellipse(hx, hy + 1.5, hw * 0.62, 2.6 * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#3d2419";
+          ctx.fillRect(hx - hw / 2, hy - hh, hw, hh);
+          ctx.fillStyle = "#26160f";
+          ctx.beginPath();
+          ctx.moveTo(hx - hw * 0.64, hy - hh);
+          ctx.lineTo(hx, hy - hh - hh * 0.6);
+          ctx.lineTo(hx + hw * 0.64, hy - hh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(240, 247, 255, 0.85)";
+          ctx.lineWidth = Math.max(1.2, 1.7 * u);
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(hx - hw * 0.58, hy - hh - 0.4);
+          ctx.lineTo(hx, hy - hh - hh * 0.58);
+          ctx.lineTo(hx + hw * 0.58, hy - hh - 0.4);
+          ctx.stroke();
+          ctx.fillStyle = "#2f1b13";
+          ctx.fillRect(hx + hw * 0.22, hy - hh - hh * 0.66, hw * 0.12, hh * 0.38);
+          const gl = winPulse(hx * 0.01) * (0.82 + 0.18 * Math.sin(this.time * 1.3 + hx));
+          const ww = hw * 0.24;
+          const wh = hh * 0.34;
+          const wx = hx - hw * 0.28;
+          const wy = hy - hh * 0.66;
+          const gg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 1, wx + ww / 2, wy + wh / 2, hw * 0.72);
+          gg.addColorStop(0, "rgba(255, 214, 120, " + (0.5 * gl) + ")");
+          gg.addColorStop(1, "rgba(255, 214, 120, 0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(wx + ww / 2, wy + wh / 2, hw * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 222, 134, " + (0.9 * gl) + ")";
+          ctx.fillRect(wx, wy, ww, wh);
+          if (smoke) {
+            for (let si = 0; si < 2; si++) {
+              const p2 = (this.time * 0.2 + si * 0.5 + hx * 0.01) % 1;
+              const sx2 = hx + hw * 0.28 + Math.sin(p2 * 5 + si) * 3 * u + p2 * 6 * u;
+              const sy2 = hy - hh - hh * 0.7 - p2 * 22 * u;
+              ctx.fillStyle = "rgba(226, 234, 250, " + (0.28 * (1 - p2)) + ")";
+              ctx.beginPath();
+              ctx.arc(sx2, sy2, (1.3 + p2 * 2.6) * u, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        };
+
+        const church = (hx, hw, hh) => {
+          const hy = vy;
+          ctx.fillStyle = "#2a1912";
+          ctx.fillRect(hx - hw / 2, hy - hh, hw, hh);
+          ctx.fillStyle = "#1b100c";
+          ctx.beginPath();
+          ctx.moveTo(hx - hw * 0.72, hy - hh);
+          ctx.lineTo(hx, hy - hh - hw * 2.0);
+          ctx.lineTo(hx + hw * 0.72, hy - hh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(226, 232, 250, 0.9)";
+          ctx.lineWidth = Math.max(1, 1.2 * u);
+          ctx.beginPath();
+          ctx.moveTo(hx, hy - hh - hw * 2.0);
+          ctx.lineTo(hx, hy - hh - hw * 2.0 - 5.5 * u);
+          ctx.moveTo(hx - 2.2 * u, hy - hh - hw * 2.0 - 2.6 * u);
+          ctx.lineTo(hx + 2.2 * u, hy - hh - hw * 2.0 - 2.6 * u);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(240, 247, 255, 0.8)";
+          ctx.lineWidth = Math.max(1, 1.4 * u);
+          ctx.beginPath();
+          ctx.moveTo(hx - hw * 0.5, hy - hh - hw * 0.55);
+          ctx.lineTo(hx, hy - hh - hw * 1.5);
+          ctx.lineTo(hx + hw * 0.5, hy - hh - hw * 0.55);
+          ctx.stroke();
+          const gl = winPulse(1.7);
+          const ww = hw * 0.42;
+          const wh = hw * 0.8;
+          const wx = hx - ww / 2;
+          const wy = hy - hh + hw * 0.35;
+          const gg = ctx.createRadialGradient(hx, wy + wh / 2, 1, hx, wy + wh / 2, hw * 1.1);
+          gg.addColorStop(0, "rgba(255, 220, 140, " + (0.55 * gl) + ")");
+          gg.addColorStop(1, "rgba(255, 220, 140, 0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(hx, wy + wh / 2, hw * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 226, 150, " + (0.9 * gl) + ")";
+          ctx.beginPath();
+          ctx.moveTo(wx, wy + wh);
+          ctx.lineTo(wx, wy + wh * 0.42);
+          ctx.quadraticCurveTo(wx + ww / 2, wy - wh * 0.1, wx + ww, wy + wh * 0.42);
+          ctx.lineTo(wx + ww, wy + wh);
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        const fence = (x0, x1, y) => {
+          ctx.strokeStyle = "rgba(58, 36, 26, 0.92)";
+          ctx.lineWidth = Math.max(1, 1.3 * u);
+          const n = Math.max(3, Math.round((x1 - x0) / (7 * u)));
+          ctx.beginPath();
+          ctx.moveTo(x0, y - 3.2 * u);
+          ctx.lineTo(x1, y - 3.2 * u);
+          ctx.moveTo(x0, y - 6.2 * u);
+          ctx.lineTo(x1, y - 6.2 * u);
+          for (let i = 0; i <= n; i++) {
+            const px = x0 + (x1 - x0) * (i / n);
+            ctx.moveTo(px, y);
+            ctx.lineTo(px, y - 8 * u);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "rgba(240, 247, 255, 0.75)";
+          for (let i = 0; i <= n; i++) {
+            const px = x0 + (x1 - x0) * (i / n);
+            ctx.beginPath();
+            ctx.ellipse(px, y - 8.4 * u, 1.6 * u, 0.9 * u, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        };
+
+        const lightString = (x0, y0, x1, y1, sag, count) => {
+          ctx.save();
+          ctx.strokeStyle = "rgba(20, 26, 40, 0.7)";
+          ctx.lineWidth = Math.max(0.8, 1.1 * u);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + sag * 2, x1, y1);
+          ctx.stroke();
+          const cols = ["#ffd166", "#ff8fa3", "#80ffdb", "#fff3b0", "#c77dff", "#ffbe0b"];
+          for (let i = 1; i < count; i++) {
+            const t = i / count;
+            const mx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
+            const my = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + sag * 2) + t * t * y1;
+            const tw = 0.55 + 0.45 * Math.sin(this.time * 2.4 + i * 1.37);
+            const gr = ctx.createRadialGradient(mx, my + 1.5 * u, 0, mx, my + 1.5 * u, 5.5 * u);
+            gr.addColorStop(0, "rgba(255, 240, 190, " + (0.5 * tw) + ")");
+            gr.addColorStop(1, "rgba(255, 240, 190, 0)");
+            ctx.fillStyle = gr;
+            ctx.beginPath();
+            ctx.arc(mx, my + 1.5 * u, 5.5 * u, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.globalAlpha = 0.55 + 0.45 * tw;
+            ctx.beginPath();
+            ctx.arc(mx, my + 1.5 * u, 1.7 * u, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+        };
+
+        const cabX = Math.max(w * 0.13, centerX - treeRadius * 1.52);
+        const cw = 36 * u;
+        const ch = 22 * u;
+
+        // 右侧小屋 + 教堂尖顶
+        const rx = Math.min(w * 0.895, centerX + treeRadius * 1.6);
+        const rhw = 26 * u;
+        const rhh = 16 * u;
+        const hasRightHouse = rx - rhw * 0.7 > centerX + treeRadius * 0.95;
+        if (hasRightHouse) {
+          house(rx, rhw, rhh, true);
+          const chx = rx + rhw * 0.98;
+          if (chx + 7 * u < w * 0.99) {
+            church(chx, 8 * u, 15 * u);
+          }
+        }
+
+        // 左侧篱笆
+        fence(cabX - cw * 1.35, cabX + cw * 0.9, vy + 4 * u);
+
+        // 灯串：树 → 左侧小屋；树 → 右侧小屋
+        lightString(centerX - treeRadius * 0.72, vy - 40 * u, cabX + cw * 0.36, vy - ch - ch * 0.5, 12 * u, 9);
+        if (hasRightHouse) {
+          lightString(centerX + treeRadius * 0.72, vy - 40 * u, rx - rhw * 0.3, vy - rhh - rhh * 0.45, 12 * u, 8);
+        }
+      }
+
+      drawGroundDetails(centerX, baseY, treeRadius, horizonY) {
+        if (this.revealProgress < 0.2) return;
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const rp = Math.min(1, (this.revealProgress - 0.2) / 0.45);
+        const u = Math.max(0.85, Math.min(1.6, (this.uiScale || 1) * 1.05));
+
+        // 1) 雪面起伏高光 + 冷色微光带
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.globalAlpha = rp * 0.55;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+        ctx.lineWidth = Math.max(1.4, 1.8 * u);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.02, horizonY + 42 * u);
+        ctx.bezierCurveTo(w * 0.22, horizonY + 22 * u, w * 0.36, horizonY + 58 * u, w * 0.5, horizonY + 46 * u);
+        ctx.stroke();
+        ctx.globalAlpha = rp * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.56, horizonY + 72 * u);
+        ctx.bezierCurveTo(w * 0.72, horizonY + 50 * u, w * 0.86, horizonY + 84 * u, w, horizonY + 58 * u);
+        ctx.stroke();
+        const sheen = ctx.createLinearGradient(0, horizonY + 18, 0, h);
+        sheen.addColorStop(0, "rgba(200, 224, 255, 0.10)");
+        sheen.addColorStop(0.5, "rgba(255, 255, 255, 0.03)");
+        sheen.addColorStop(1, "rgba(150, 180, 240, 0.08)");
+        ctx.globalAlpha = rp;
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, horizonY + 18, w, Math.max(0, h - horizonY - 18));
+        ctx.restore();
+
+        // 2) 一串脚印：从树边走向小屋
+        const cabX = Math.max(w * 0.13, centerX - treeRadius * 1.52);
+        const startX = centerX - treeRadius * 0.98;
+        const startY = baseY + 30 * u;
+        const endX = cabX + 6 * u;
+        const endY = horizonY + 24;
+        const cxp = (startX + endX) / 2 - 14 * u;
+        const cyp = (startY + endY) / 2 - 2 * u;
+        const steps = 12;
+        ctx.save();
+        for (let i = 0; i < steps; i++) {
+          const t = i / (steps - 1);
+          const it = 1 - t;
+          const px = it * it * startX + 2 * it * t * cxp + t * t * endX;
+          const py = it * it * startY + 2 * it * t * cyp + t * t * endY;
+          const tx = 2 * it * (cxp - startX) + 2 * t * (endX - cxp);
+          const ty = 2 * it * (cyp - startY) + 2 * t * (endY - cyp);
+          const ang = Math.atan2(ty, tx);
+          const side = i % 2 === 0 ? 1 : -1;
+          const off = 3.4 * u * Math.min(1, 0.5 + t);
+          const ox = px - Math.sin(ang) * side * off;
+          const oy = py + Math.cos(ang) * side * off;
+          const sc = 1 - 0.25 * t;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(ang);
+          ctx.globalAlpha = rp * Math.max(0, 0.30 - 0.10 * t);
+          ctx.fillStyle = "#38507e";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3.9 * u * sc, 1.7 * u * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = rp * Math.max(0, 0.20 - 0.06 * t);
+          ctx.fillStyle = "#dbe9ff";
+          ctx.beginPath();
+          ctx.ellipse(0.5 * u, -1.1 * u, 3.6 * u * sc, 0.8 * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 3) 雪地上的树影倒影（镜像灯光 + 波动闪烁）
+        if (this.revealProgress > 0.3) {
+          const treeHeight = this.getTreeMetrics().treeHeight;
+          const fade = Math.min(1, (this.revealProgress - 0.3) / 0.4);
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const fov = 340;
+          for (let i = 0; i < this.treeParticles.length; i++) {
+            const pt = this.treeParticles[i];
+            if (pt.h > this.revealProgress || pt.h > 0.72) continue;
+            if (pt.type === "snow") continue;
+            if (pt.type === "foliage" && pt.colorIndex % 3 !== 0) continue;
+            const rot = pt.angle + this.treeAngle;
+            const x3d = Math.cos(rot) * pt.r * treeRadius;
+            const z3d = Math.sin(rot) * pt.r * treeRadius;
+            const scale = fov / (fov + z3d + treeRadius * 0.6);
+            const sx = centerX + x3d * scale;
+            const ry = baseY + 14 + pt.h * treeHeight * 0.26;
+            if (ry > this.height + 10) continue;
+            const shimmer = 0.62 + 0.38 * Math.sin(this.time * 2.1 + sx * 0.055 + pt.h * 9);
+            const baseA = (pt.type === "foliage" ? 0.07 : 0.16) * (1 - (pt.h / 0.72) * 0.85) * shimmer * fade;
+            if (baseA < 0.012) continue;
+            ctx.globalAlpha = baseA;
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(sx, ry, pt.size * scale * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
       }
 
       drawMoon() {
@@ -2574,6 +2930,34 @@
           pine(w * pf[0], horizonY + 15, 54 * u * pf[1], pineCol);
         }
 
+        // 2.5) 地平线薄雾带
+        ctx.save();
+        const mistTop = horizonY - treeHeight * 0.12;
+        const mGrad = ctx.createLinearGradient(0, mistTop, 0, horizonY + 26 * u);
+        mGrad.addColorStop(0, "rgba(190, 214, 255, 0)");
+        mGrad.addColorStop(0.55, "rgba(190, 214, 255, " + (0.10 + 0.03 * Math.sin(this.time * 0.32)) + ")");
+        mGrad.addColorStop(1, "rgba(190, 214, 255, 0)");
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(0, mistTop, w, treeHeight * 0.12 + 26 * u);
+        for (let mi = 0; mi < 3; mi++) {
+          const mcx = w * (0.18 + mi * 0.3) + Math.sin(this.time * 0.1 + mi * 2.2) * w * 0.05;
+          const mcy = horizonY + (2 + mi * 3) * u;
+          const mrx = w * (0.30 + mi * 0.06);
+          const mry = (9 + mi * 2) * u;
+          ctx.save();
+          ctx.translate(mcx, mcy);
+          ctx.scale(1, mry / mrx);
+          const mg = ctx.createRadialGradient(0, 0, 1, 0, 0, mrx);
+          mg.addColorStop(0, "rgba(206, 224, 255, " + (0.10 - mi * 0.015) + ")");
+          mg.addColorStop(1, "rgba(206, 224, 255, 0)");
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(0, 0, mrx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
         // 3) 远景小木屋（暖窗 + 炊烟 + 屋顶积雪）
         const cx2 = Math.max(w * 0.13, centerX - treeRadius * 1.52);
         const cabY = horizonY + 16;
@@ -2633,6 +3017,9 @@
           ctx.fill();
         }
         ctx.restore();
+
+        // 4) 小村庄：右侧小屋、教堂尖顶、篱笆、灯串
+        this.drawVillage(horizonY, centerX, treeRadius, u);
       }
 
       drawSnowyGroundAndGifts(centerX, baseY, treeRadius) {
@@ -2670,6 +3057,9 @@
         ctx.ellipse(centerX, baseY + 12, treeRadius * 1.28, treeRadius * 0.36, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+
+        // 雪面高光 + 脚印 + 树影倒影
+        this.drawGroundDetails(centerX, baseY, treeRadius, horizonY);
 
         if (this.revealProgress < 0.12) return;
         const giftAlpha = Math.min(1, (this.revealProgress - 0.12) * 2.4);
@@ -2948,6 +3338,7 @@
         const { centerX, baseY, treeHeight, treeRadius } = this.getTreeMetrics();
         this.uiScale = Math.max(1, Math.min(1.45, treeHeight / 380));
         this.drawAurora();
+        this.drawCloudLayer();
         if (this.mode === "celebrate") {
           const aura = ctx.createRadialGradient(
             centerX, baseY - treeHeight * 0.45, 10,
@@ -3043,6 +3434,7 @@
         // 6. 远景 + 雪坡 + 树下礼盒 + 3D 圣诞树
         if (this.mode === "celebrate") {
           this.drawSceneryBackdrop(centerX, baseY, treeHeight, treeRadius);
+          this.drawGodRays(centerX, baseY, treeHeight, treeRadius);
           this.drawSnowyGroundAndGifts(centerX, baseY, treeRadius);
           this.renderTree(centerX, baseY, treeHeight, treeRadius);
         }
@@ -3143,16 +3535,26 @@
 
           const isSkirt = pt.type === "skirt";
           const isSnow = pt.type === "snow";
+          let marquee = 0;
+          if (pt.type === "ribbon" || pt.type === "ribbonB") {
+            const legend = pt.type === "ribbon" ? 0 : 0.5;
+            const head = (this.time * (pt.type === "ribbon" ? 0.17 : 0.14) + legend) % 1.32;
+            if (pt.h <= head) {
+              const dd = head - pt.h;
+              if (dd < 0.12) marquee = Math.pow(1 - dd / 0.12, 1.6);
+            }
+          }
           const depthAlpha = Math.max(0.32, Math.min(1, (z3d + treeRadius) / (treeRadius * 2) * 0.62 + 0.38));
           const twinkle = 0.84 + 0.16 * Math.sin(this.time * pt.twinkleSpeed + pt.phase);
           const boost = (1 + this.treeBoostGlow * 0.32 + waveBoost + novaBoost + beatBoost) * (1 + 0.04 * Math.sin(this.time * 1.1));
 
           projected.push({
             sx, sy, z3d,
-            size: pt.size * scale * boost * (isSkirt ? 1.08 : 1) * (isSnow ? 1.05 : 1) * uScale,
+            size: pt.size * scale * boost * (isSkirt ? 1.08 : 1) * (isSnow ? 1.05 : 1) * uScale * (1 + marquee * 0.6),
             color: pt.color,
-            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38 + (isSkirt ? 0.14 : 0) + (isSnow ? 0.10 : 0)),
-            isOrnament: pt.type !== "foliage" && !isSkirt && !isSnow
+            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38 + (isSkirt ? 0.14 : 0) + (isSnow ? 0.10 : 0) + marquee * 0.32),
+            isOrnament: pt.type !== "foliage" && !isSkirt && !isSnow,
+            marquee: marquee
           });
         }
 
@@ -3202,6 +3604,12 @@
             ctx.globalAlpha = p.alpha * 0.24;
             ctx.beginPath();
             ctx.arc(p.sx, p.sy, p.size * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (p.marquee > 0.02) {
+            ctx.globalAlpha = Math.min(1, p.alpha * 0.42 * p.marquee);
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, p.size * 2.7, 0, Math.PI * 2);
             ctx.fill();
           }
         }
