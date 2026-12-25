@@ -807,6 +807,40 @@
       font-weight: 700;
       border-color: transparent;
     }
+
+    .guide-tip {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 172px);
+      transform: translate(-50%, 10px);
+      z-index: 25;
+      max-width: min(92vw, 360px);
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(11, 18, 40, 0.86);
+      border: 1px solid rgba(255, 224, 140, 0.42);
+      color: #fff3d1;
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .guide-tip.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .guide-tip b {
+      color: #ffe08a;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -913,6 +947,10 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="guideTip" class="guide-tip" role="status">
+    <b>小彩蛋</b>：点树下礼盒抽好运签 · 点树上挂件有惊喜 · 点树顶星星放烟花 · 左右滑动转树 ✨
   </div>
 
   <script>
@@ -1188,6 +1226,7 @@
         this.mode = "ambient";
         this.themeIndex = 0;
         this.time = 0;
+        this.uiScale = 1;
         this.revealProgress = 0;
         this.treeAngle = 0;
         this.treeAngularVel = 0.42;
@@ -1384,6 +1423,29 @@
           });
         }
 
+        // 树枝积雪：每层裙边顶部落一层白雪
+        const snowLayers = [0.05, 0.25, 0.45, 0.65, 0.85];
+        for (let t = 0; t < snowLayers.length; t++) {
+          const hBase = snowLayers[t];
+          const snowCount = 15;
+          for (let i = 0; i < snowCount; i++) {
+            const h = hBase + 0.006 + Math.random() * 0.016;
+            const maxR = (1 - h) * 0.95 * 1.14 + 0.03;
+            const r = maxR * (0.82 + 0.2 * Math.sqrt(Math.random()));
+            this.treeParticles.push({
+              type: "snow",
+              h,
+              r,
+              angle: (i / snowCount) * Math.PI * 2 + Math.random() * 0.28,
+              size: 1.5 + Math.random() * 1.1,
+              colorIndex: i + t * 13,
+              color: "#ffffff",
+              twinkleSpeed: 0.35 + Math.random() * 0.45,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+
         // 树下礼物盒（可点击拆开）
         this.gifts = [
           { dxf: -0.56, dy: 8, w: 26, h: 20, body: "#e63946", rib: "#ffd166", popT: 0 },
@@ -1417,6 +1479,8 @@
             pt.color = pt.colorIndex % 4 === 0
               ? th.snowTop
               : th.foliage[pt.colorIndex % 2 === 0 ? 4 : 0];
+          } else if (pt.type === "snow") {
+            pt.color = th.snowTop;
           } else {
             pt.color = th.ornaments[pt.colorIndex % th.ornaments.length];
           }
@@ -1648,20 +1712,30 @@
       }
 
       getTreeMetrics() {
-        const isCompact = this.width < 600;
-        const treeHeight = Math.min(this.height * (isCompact ? 0.42 : 0.49), 410);
-        const treeRadius = Math.min(this.width * (isCompact ? 0.32 : 0.23), treeHeight * 0.46);
-        const baseY = this.height * (isCompact ? 0.75 : 0.77);
+        const isCompact = this.width < 700;
+        let treeHeight, treeRadius, baseY;
+        if (isCompact) {
+          treeHeight = Math.min(this.height * 0.42, 410);
+          treeRadius = Math.min(this.width * 0.32, treeHeight * 0.46);
+          baseY = this.height * 0.75;
+        } else {
+          // 桌面端：按视口高度与宽度一起放大圣诞树，避免在大屏上显得寒酸
+          treeHeight = Math.min(this.height * 0.56, this.width * 0.5, 640);
+          treeRadius = Math.min(this.width * 0.2, treeHeight * 0.48);
+          baseY = this.height * 0.79;
+        }
         const centerX = this.width * 0.5;
         return { centerX, baseY, treeHeight, treeRadius };
       }
 
       isNearTopStar(clientX, clientY) {
         const { centerX, baseY, treeHeight } = this.getTreeMetrics();
-        const starY = baseY - treeHeight - 10;
+        const u = this.uiScale || 1;
+        const starY = baseY - treeHeight - 10 * u;
         const dx = clientX - centerX;
         const dy = clientY - starY;
-        return dx * dx + dy * dy <= 38 * 38;
+        const rr = 38 * u;
+        return dx * dx + dy * dy <= rr * rr;
       }
 
       isNearTree(clientX, clientY) {
@@ -2123,6 +2197,191 @@
         ctx.restore();
       }
 
+      drawAurora() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const bands = [
+          { y: h * 0.20, amp: h * 0.04, span: 0.80, p: 0.0, sp: 0.05, c: "88, 226, 176", len: h * 0.115 },
+          { y: h * 0.265, amp: h * 0.036, span: 0.96, p: 1.8, sp: 0.04, c: "110, 170, 255", len: h * 0.15 },
+          { y: h * 0.15, amp: h * 0.028, span: 0.64, p: 3.2, sp: 0.045, c: "190, 130, 255", len: h * 0.08 }
+        ];
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        for (const b of bands) {
+          const drift = w * 0.11 * Math.sin(this.time * b.sp + b.p);
+          const x0 = w * 0.5 - w * b.span * 0.5 + drift;
+          const x1 = w * 0.5 + w * b.span * 0.5 + drift;
+          const lines = 8;
+          for (let k = 0; k < lines; k++) {
+            const kk = k / (lines - 1);
+            ctx.beginPath();
+            for (let x = x0; x <= x1; x += 16) {
+              const t = (x - x0) / (x1 - x0);
+              const fade = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI);
+              const yy = b.y - kk * b.len * fade + Math.sin(x * 0.0072 + this.time * 0.38 + b.p + kk * 1.4) * b.amp * fade;
+              if (x === x0) ctx.moveTo(x, yy);
+              else ctx.lineTo(x, yy);
+            }
+            ctx.strokeStyle = "rgba(" + b.c + ", " + (0.05 * (1 - kk * 0.5)) + ")";
+            ctx.lineWidth = Math.max(2, h * 0.0065);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      drawMoon() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const mx = w * 0.84;
+        const my = h * 0.24;
+        const r = Math.max(20, Math.min(46, Math.min(w, h) * 0.05));
+        const glow = ctx.createRadialGradient(mx, my, r * 0.4, mx, my, r * 4.2);
+        glow.addColorStop(0, "rgba(255, 244, 214, 0.30)");
+        glow.addColorStop(0.4, "rgba(255, 236, 190, 0.10)");
+        glow.addColorStop(1, "rgba(255, 236, 190, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(mx, my, r * 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const disc = ctx.createRadialGradient(mx - r * 0.3, my - r * 0.35, r * 0.1, mx, my, r);
+        disc.addColorStop(0, "#fffbe9");
+        disc.addColorStop(0.7, "#ffe9b0");
+        disc.addColorStop(1, "#f3cf86");
+        ctx.fillStyle = disc;
+        ctx.beginPath();
+        ctx.arc(mx, my, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(210, 170, 100, 0.22)";
+        ctx.beginPath();
+        ctx.arc(mx - r * 0.28, my - r * 0.15, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx + r * 0.22, my + r * 0.28, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mx + r * 0.34, my - r * 0.3, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawSceneryBackdrop(centerX, baseY, treeHeight, treeRadius) {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const horizonY = baseY - 10;
+        const u = Math.max(0.85, Math.min(1.6, treeHeight / 354));
+
+        // 1) 远处两层雪山
+        const ridge = (lineY, amp, freq, phase, topColor, bottomColor, edgeY) => {
+          const grad = ctx.createLinearGradient(0, lineY - amp, 0, edgeY);
+          grad.addColorStop(0, topColor);
+          grad.addColorStop(1, bottomColor);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-8, edgeY);
+          const step = Math.max(10, w / 60);
+          for (let x = -8; x <= w + 8; x += step) {
+            const y = lineY - amp * (0.5 + 0.5 * Math.sin(x * freq + phase)) * (0.72 + 0.28 * Math.sin(x * freq * 2.37 + phase * 1.9));
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w + 8, edgeY);
+          ctx.closePath();
+          ctx.fill();
+        };
+        ridge(horizonY - 2, treeHeight * 0.26, 0.0075 / u, 0.6, "rgba(150, 178, 232, 0.5)", "rgba(60, 92, 160, 0.34)", horizonY + 16);
+        ridge(horizonY + 3, treeHeight * 0.15, 0.011 / u, 2.3, "rgba(96, 130, 198, 0.62)", "rgba(24, 40, 84, 0.6)", horizonY + 16);
+
+        // 2) 远景雪松剪影
+        const pine = (px, py, ph, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(px - 1.2, py - ph * 0.16, 2.4, ph * 0.18);
+          for (let k = 0; k < 3; k++) {
+            const topY = py - ph + ph * 0.27 * k;
+            const halfW = ph * (0.2 + 0.1 * k);
+            const botY = topY + ph * 0.42;
+            ctx.beginPath();
+            ctx.moveTo(px, topY);
+            ctx.lineTo(px + halfW, botY);
+            ctx.lineTo(px - halfW, botY);
+            ctx.closePath();
+            ctx.fill();
+          }
+        };
+        const pineCol = "rgba(9, 20, 44, 0.88)";
+        const pines = [
+          [0.04, 0.62], [0.09, 0.9], [0.15, 0.55], [0.21, 0.78], [0.285, 0.48],
+          [0.72, 0.5], [0.78, 0.8], [0.845, 0.6], [0.905, 0.9], [0.96, 0.62]
+        ];
+        for (const pf of pines) {
+          pine(w * pf[0], horizonY + 15, 54 * u * pf[1], pineCol);
+        }
+
+        // 3) 远景小木屋（暖窗 + 炊烟 + 屋顶积雪）
+        const cx2 = Math.max(w * 0.13, centerX - treeRadius * 1.52);
+        const cabY = horizonY + 16;
+        const cw = 36 * u;
+        const ch = 22 * u;
+        ctx.save();
+        ctx.fillStyle = "rgba(4, 10, 26, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(cx2, cabY + 2, cw * 0.62, 3.5 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4a2b1e";
+        ctx.fillRect(cx2 - cw / 2, cabY - ch, cw, ch);
+        ctx.fillStyle = "#2c1a14";
+        ctx.beginPath();
+        ctx.moveTo(cx2 - cw * 0.62, cabY - ch);
+        ctx.lineTo(cx2, cabY - ch - ch * 0.62);
+        ctx.lineTo(cx2 + cw * 0.62, cabY - ch);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(240, 247, 255, 0.92)";
+        ctx.lineWidth = Math.max(1.6, 2.2 * u);
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx2 - cw * 0.56, cabY - ch - 0.5);
+        ctx.lineTo(cx2, cabY - ch - ch * 0.6);
+        ctx.lineTo(cx2 + cw * 0.56, cabY - ch - 0.5);
+        ctx.stroke();
+        ctx.fillStyle = "#3a2118";
+        ctx.fillRect(cx2 + cw * 0.18, cabY - ch - ch * 0.72, cw * 0.13, ch * 0.42);
+        const winGlow = 0.75 + 0.25 * Math.sin(this.time * 2.3);
+        const wx = cx2 - cw * 0.3;
+        const wy = cabY - ch * 0.68;
+        const ww = cw * 0.26;
+        const wh = ch * 0.36;
+        const glowG = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 1, wx + ww / 2, wy + wh / 2, cw * 0.8);
+        glowG.addColorStop(0, "rgba(255, 214, 120, " + (0.55 * winGlow) + ")");
+        glowG.addColorStop(1, "rgba(255, 214, 120, 0)");
+        ctx.fillStyle = glowG;
+        ctx.beginPath();
+        ctx.arc(wx + ww / 2, wy + wh / 2, cw * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 220, 130, " + (0.92 * winGlow) + ")";
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeStyle = "rgba(74, 43, 30, 0.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+        ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
+        ctx.stroke();
+        for (let sIdx = 0; sIdx < 3; sIdx++) {
+          const p = (this.time * 0.22 + sIdx * 0.33) % 1;
+          const sx2 = cx2 + cw * 0.245 + Math.sin(p * 5 + sIdx) * 4 * u + p * 7 * u;
+          const sy2 = cabY - ch - ch * 0.74 - p * 26 * u;
+          ctx.fillStyle = "rgba(230, 236, 250, " + (0.32 * (1 - p)) + ")";
+          ctx.beginPath();
+          ctx.arc(sx2, sy2, (1.6 + p * 3.2) * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       drawSnowyGroundAndGifts(centerX, baseY, treeRadius) {
         const ctx = this.ctx;
         const th = this.theme;
@@ -2164,28 +2423,31 @@
         ctx.restore();
 
         // 2. 树下礼物盒堆（可点击拆开：盒盖弹起 + 冒小星星 + 暖光）
+        const gu = Math.max(1, Math.min(1.45, this.uiScale || 1));
         ctx.save();
         ctx.globalAlpha = giftAlpha * 0.92;
         this.giftHits = [];
         for (let gi = 0; gi < this.gifts.length; gi++) {
           const g = this.gifts[gi];
+          const gw = g.w * gu;
+          const gh = g.h * gu;
           const gdx = treeRadius * g.dxf;
-          const gx = centerX + gdx - g.w / 2;
-          const gy = baseY + g.dy - g.h;
+          const gx = centerX + gdx - gw / 2;
+          const gy = baseY + g.dy - gh;
           const pop = g.popT > 0 ? 1 - g.popT : 0;
           const easeOut = pop > 0 ? 1 - Math.pow(1 - Math.min(1, pop * 1.35), 2) : 0;
 
-          this.giftHits.push({ idx: gi, x: centerX + gdx, y: gy + g.h / 2, w: g.w + 18, h: g.h + 24 });
+          this.giftHits.push({ idx: gi, x: centerX + gdx, y: gy + gh / 2, w: gw + 18, h: gh + 24 });
 
           // 盒影
           ctx.fillStyle = "rgba(4, 8, 22, 0.35)";
           ctx.beginPath();
-          ctx.ellipse(centerX + gdx, baseY + g.dy + 2, g.w * 0.62 + pop * 5, 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(centerX + gdx, baseY + g.dy + 2, gw * 0.62 + pop * 5, 4, 0, 0, Math.PI * 2);
           ctx.fill();
 
           // 打开时盒口暖光
           if (easeOut > 0) {
-            const glowR = g.w * 1.05;
+            const glowR = gw * 1.05;
             const glowG = ctx.createRadialGradient(centerX + gdx, gy, 1, centerX + gdx, gy, glowR);
             glowG.addColorStop(0, "rgba(255, 240, 180, " + (0.8 * (1 - pop * 0.65)) + ")");
             glowG.addColorStop(1, "rgba(255, 220, 140, 0)");
@@ -2197,31 +2459,31 @@
 
           // 盒身
           ctx.fillStyle = g.body;
-          ctx.fillRect(gx, gy, g.w, g.h);
+          ctx.fillRect(gx, gy, gw, gh);
           // 丝带（竖条 + 横带）
           ctx.fillStyle = g.rib;
-          ctx.fillRect(gx + g.w / 2 - 2, gy, 4, g.h);
-          ctx.fillRect(gx, gy + g.h * 0.42, g.w, 3);
+          ctx.fillRect(gx + gw / 2 - 2, gy, 4, gh);
+          ctx.fillRect(gx, gy + gh * 0.42, gw, 3);
 
           // 盒盖（打开时向上弹起 + 翻转倾斜）
           ctx.save();
-          const lidCx = gx + g.w / 2;
+          const lidCx = gx + gw / 2;
           const lidCy = gy - 1;
-          ctx.translate(lidCx, lidCy - easeOut * 16);
+          ctx.translate(lidCx, lidCy - easeOut * 16 * gu);
           ctx.rotate(-easeOut * 0.6);
           ctx.translate(-lidCx, -lidCy);
           ctx.fillStyle = g.body;
-          ctx.fillRect(gx - 1.5, gy - 3, g.w + 3, 5);
+          ctx.fillRect(gx - 1.5, gy - 3, gw + 3, 5);
           ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-          ctx.fillRect(gx - 1.5, gy - 3, g.w + 3, 2);
+          ctx.fillRect(gx - 1.5, gy - 3, gw + 3, 2);
           ctx.fillStyle = g.rib;
-          ctx.fillRect(gx + g.w / 2 - 2, gy - 3, 4, 5);
+          ctx.fillRect(gx + gw / 2 - 2, gy - 3, 4, 5);
           ctx.restore();
 
           // 盒里冒出来的小星星
           if (pop > 0) {
             const stP = Math.min(1, pop * 1.2);
-            const starY = gy - 8 - stP * 22;
+            const starY = gy - 8 - stP * 22 * gu;
             const starA = Math.sin(stP * Math.PI);
             ctx.save();
             ctx.translate(centerX + gdx, starY);
@@ -2230,7 +2492,7 @@
             ctx.fillStyle = "#fff3b0";
             ctx.beginPath();
             for (let k = 0; k < 10; k++) {
-              const r2 = k % 2 === 0 ? 7 : 3;
+              const r2 = (k % 2 === 0 ? 7 : 3) * gu;
               const a2 = (k * Math.PI) / 5 - Math.PI / 2;
               const px = Math.cos(a2) * r2;
               const py = Math.sin(a2) * r2;
@@ -2258,6 +2520,8 @@
         ctx.fillRect(0, 0, this.width, this.height);
 
         const { centerX, baseY, treeHeight, treeRadius } = this.getTreeMetrics();
+        this.uiScale = Math.max(1, Math.min(1.45, treeHeight / 380));
+        this.drawAurora();
         if (this.mode === "celebrate") {
           const aura = ctx.createRadialGradient(
             centerX, baseY - treeHeight * 0.45, 10,
@@ -2279,6 +2543,8 @@
           ctx.arc(st.x * this.width, st.y * this.height, st.r, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        this.drawMoon();
 
         // 3. 流星
         for (const st of this.shootingStars) {
@@ -2348,8 +2614,9 @@
         }
         ctx.restore();
 
-        // 6. 雪坡 + 树下礼盒 + 3D 圣诞树
+        // 6. 远景 + 雪坡 + 树下礼盒 + 3D 圣诞树
         if (this.mode === "celebrate") {
+          this.drawSceneryBackdrop(centerX, baseY, treeHeight, treeRadius);
           this.drawSnowyGroundAndGifts(centerX, baseY, treeRadius);
           this.renderTree(centerX, baseY, treeHeight, treeRadius);
         }
@@ -2368,6 +2635,7 @@
         const ctx = this.ctx;
         const fov = 340;
         const [, starRgb] = this.theme.star;
+        const uScale = this.uiScale || 1;
 
         const groundGrad = ctx.createRadialGradient(centerX, baseY + 6, 4, centerX, baseY + 6, treeRadius * 1.45);
         groundGrad.addColorStop(0, `rgba(${starRgb}, ${0.26 * this.revealProgress})`);
@@ -2406,16 +2674,17 @@
           const beatBoost = pt.type !== "foliage" ? this.musicPulse * 0.08 : 0;
 
           const isSkirt = pt.type === "skirt";
+          const isSnow = pt.type === "snow";
           const depthAlpha = Math.max(0.32, Math.min(1, (z3d + treeRadius) / (treeRadius * 2) * 0.62 + 0.38));
           const twinkle = 0.84 + 0.16 * Math.sin(this.time * pt.twinkleSpeed + pt.phase);
           const boost = 1 + this.treeBoostGlow * 0.32 + waveBoost + novaBoost + beatBoost;
 
           projected.push({
             sx, sy, z3d,
-            size: pt.size * scale * boost * (isSkirt ? 1.08 : 1),
+            size: pt.size * scale * boost * (isSkirt ? 1.08 : 1) * (isSnow ? 1.05 : 1) * uScale,
             color: pt.color,
-            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38 + (isSkirt ? 0.14 : 0)),
-            isOrnament: pt.type !== "foliage" && !isSkirt
+            alpha: Math.min(1, depthAlpha * twinkle + waveBoost * 0.2 + novaBoost * 0.38 + (isSkirt ? 0.14 : 0) + (isSnow ? 0.10 : 0)),
+            isOrnament: pt.type !== "foliage" && !isSkirt && !isSnow
           });
         }
 
@@ -2431,7 +2700,7 @@
           const sx = centerX + x3d * scale;
           const sy = baseY - ch.h * treeHeight + z3d * 0.14 * scale;
           const depthAlpha = Math.max(0.22, Math.min(0.98, (z3d + treeRadius) / (treeRadius * 2) * 0.75 + 0.23));
-          charmsProjected.push({ kind: ch.kind, sx, sy, z3d, scale, alpha: depthAlpha, phase: ch.phase, popT: ch.popT, idx: i });
+          charmsProjected.push({ kind: ch.kind, sx, sy, z3d, scale: scale * uScale, alpha: depthAlpha, phase: ch.phase, popT: ch.popT, idx: i });
         }
 
         projected.sort((a, b) => b.z3d - a.z3d);
@@ -2478,7 +2747,7 @@
         if (this.revealProgress > 0.85) {
           const starAlpha = Math.min(1, (this.revealProgress - 0.85) / 0.15);
           const pulse = 1 + 0.06 * Math.sin(this.time * 1.5) + this.treeBoostGlow * 0.2;
-          this.drawStarShape(centerX, baseY - treeHeight - 10, 14 * pulse, 6.2 * pulse, 5, starAlpha, pulse);
+          this.drawStarShape(centerX, baseY - treeHeight - 10 * uScale, 14 * pulse * uScale, 6.2 * pulse * uScale, 5, starAlpha, pulse);
         }
       }
     }
@@ -2610,6 +2879,27 @@
       if (e.target === fortuneLayer) hideFortune();
     });
 
+    // ============================================================
+    // 5. 首次进入引导气泡（拆完礼物后出现一次）
+    // ============================================================
+    const guideTip = document.getElementById("guideTip");
+    let guideHideTimer = null;
+
+    function showGuideTip() {
+      try {
+        if (sessionStorage.getItem("ag_guide_seen")) return;
+      } catch (e) {}
+      setTimeout(() => {
+        guideTip.classList.add("show");
+        try { sessionStorage.setItem("ag_guide_seen", "1"); } catch (e) {}
+        guideHideTimer = setTimeout(() => guideTip.classList.remove("show"), 10000);
+      }, 1700);
+    }
+
+    guideTip.addEventListener("click", () => {
+      guideTip.classList.remove("show");
+    });
+
     let currentRecipient = "";
     let tapCount = 0;
 
@@ -2701,6 +2991,7 @@
           ritualLayer.classList.add("bursting");
           celebrationLayer.classList.add("visible");
           scene.startCelebration();
+          showGuideTip();
         }, 420);
       }
     });
@@ -2710,6 +3001,7 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (scene.mode !== "celebrate") return;
+      guideTip.classList.remove("show");
       pointerState = {
         id: e.pointerId,
         startX: e.clientX,
